@@ -1,9 +1,9 @@
-himport { google } from "googleapis";
+import { google } from "googleapis";
 import type { InvoiceRow, CustomerDSO } from "./stripe";
 
 const INR_PER_USD = 95;
 const EUR_PER_USD = 1.17;
-h
+
 function toUsd(amount: number, currency: string): number {
   const c = (currency ?? "").toUpperCase();
   if (c === "INR") return amount / INR_PER_USD;
