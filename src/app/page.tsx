@@ -1362,76 +1362,102 @@ export default function Dashboard() {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div style={S.page}>
+    <div style={{ display: "flex", minHeight: "100vh", background: "#0f172a" }}>
 
-      {/* ── HEADER ── */}
-      <div style={S.header}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-            <span style={{ fontSize: 26 }}>📊</span>
-            <h1 style={{ fontSize: 24, fontWeight: 800, color: "#fff", margin: 0, letterSpacing: -0.5 }}>Outstanding Invoices</h1>
+      {/* ── SIDEBAR ── */}
+      <aside style={{ width: 230, minHeight: "100vh", background: "#0f172a", display: "flex", flexDirection: "column", borderRight: "1px solid #1e293b", flexShrink: 0 }}>
+        <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid #1e293b" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 22 }}>📊</span>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#f8fafc", letterSpacing: -0.3 }}>Invoices</div>
+              <div style={{ fontSize: 10, color: "#475569", fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase" as const }}>Outstanding · AR</div>
+            </div>
           </div>
-          <p style={{ fontSize: 13, color: "#94a3b8", margin: 0 }}>
-            Customer-wise · India + US · USD · 1 USD = {data?.inrPerUsd} INR
-            {lastUpdated && <span style={{ marginLeft: 10, color: "#64748b" }}>· Updated {lastUpdated}</span>}
-          </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button onClick={() => loadData(true)} disabled={refreshing} style={S.ghostBtn}>{refreshing ? "⟳ Refreshing..." : "⟳ Refresh"}</button>
-          <button onClick={doSend} disabled={sending} style={S.ghostBtn}>{sending ? "Sending..." : "✉ CS Reminders"}</button>
-          <button onClick={doExport} disabled={exporting} style={S.exportBtn}>{exporting ? "Exporting..." : "↑ Export"}</button>
-        </div>
-      </div>
-
-      {msg && <div style={S.toast}>{msg}</div>}
-
-      {/* ── TABS ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ ...S.tabBar, marginBottom: 0, width: "auto" }}>
-          {/* Public tabs — visible to everyone */}
+        <nav style={{ flex: 1, padding: "12px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
           {([
-            { key: "all",    label: "Customers with O/S Amount" },
-            { key: "ledger", label: "📋 All Customers Data" },
-          ] as const).map(({ key, label }) => (
+            { key: "all",    label: "O/S Customers", icon: "👥" },
+            { key: "ledger", label: "All Customers",  icon: "📋" },
+          ] as const).map(({ key, label, icon }) => (
             <button key={key} onClick={() => { setActiveTab(key); setBizF("All"); setPmTabExpanded(false); }}
-              style={{ ...S.tab, ...(activeTab === key ? S.tabActive : {}) }}>
-              {label}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+              <span style={{ fontSize: 15 }}>{icon}</span>{label}
             </button>
           ))}
+          {isAdmin && (
+            <>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "#334155", letterSpacing: 0.8, textTransform: "uppercase" as const, padding: "12px 12px 4px", marginTop: 4 }}>Admin</div>
+              {([
+                { key: "active",      label: "Active",       icon: "✅" },
+                { key: "inactive",    label: "Inactive",     icon: "⏸" },
+                { key: "autopay",     label: "Auto Pay",     icon: "🤖" },
+                { key: "manual",      label: "Manual",       icon: "📧" },
+                { key: "planChanges", label: "Plan Changes", icon: "📈" },
+                { key: "invoiceDump", label: "Invoice Dump", icon: "🧾" },
+                { key: "creditNotes", label: "Credit Notes", icon: "📝" },
+              ] as const).map(({ key, label, icon }) => (
+                <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+                  <span style={{ fontSize: 15 }}>{icon}</span>{label}
+                </button>
+              ))}
+            </>
+          )}
+        </nav>
+        <div style={{ padding: "14px 16px", borderTop: "1px solid #1e293b", display: "flex", flexDirection: "column", gap: 8 }}>
+          <a href="https://docs.google.com/spreadsheets/d/1tDWKr1nD7unYiCJAu76J3Vbi-n69otfJdqAZfN7JXys" target="_blank" rel="noreferrer"
+            style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#64748b", textDecoration: "none", fontWeight: 600, padding: "6px 10px", borderRadius: 7, background: "rgba(255,255,255,0.04)" }}>
+            <span>📄</span> Open Sheet ↗
+          </a>
+          {lastUpdated && <div style={{ fontSize: 10, color: "#334155", paddingLeft: 2 }}>Updated {lastUpdated}</div>}
+          <button
+            onClick={() => { if (isAdmin) { setIsAdmin(false); try { sessionStorage.removeItem("dash_admin"); } catch {} if (!["all","ledger"].includes(activeTab)) setActiveTab("all"); } else { setShowAdminModal(true); } }}
+            title={isAdmin ? "Logout admin" : "Admin login"}
+            style={{ display: "flex", alignItems: "center", gap: 7, background: isAdmin ? "rgba(251,191,36,0.1)" : "transparent", border: `1px solid ${isAdmin ? "rgba(251,191,36,0.3)" : "#1e293b"}`, borderRadius: 7, padding: "7px 10px", cursor: "pointer", fontSize: 12, color: isAdmin ? "#fbbf24" : "#475569", fontWeight: 600, width: "100%" }}>
+            {isAdmin ? "🔓 Admin On" : "🔒 Admin Login"}
+          </button>
+        </div>
+      </aside>
 
-          {/* Admin-only tabs — shown only when isAdmin */}
-          {isAdmin && ([
-            { key: "active",      label: "Active" },
-            { key: "inactive",    label: "Inactive" },
-            { key: "autopay",     label: "🤖 Auto Pay" },
-            { key: "manual",      label: "📧 Manual" },
-            { key: "planChanges", label: "📈 Plan Changes" },
-            { key: "invoiceDump", label: "🧾 Invoice Dump" },
-            { key: "creditNotes", label: "📝 Credit Notes" },
-          ] as const).map(({ key, label }) => (
-            <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
-              style={{ ...S.tab, ...(activeTab === key ? S.tabActive : {}) }}>
-              {label}
-            </button>
-          ))}
+      {/* ── MAIN CONTENT ── */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "#f1f5f9", minWidth: 0 }}>
+        {/* Top bar */}
+        <div style={{ background: "#0f172a", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #1e293b", flexShrink: 0, flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <h1 style={{ fontSize: 18, fontWeight: 800, color: "#f8fafc", margin: 0, letterSpacing: -0.3 }}>Outstanding Invoices</h1>
+            <p style={{ fontSize: 12, color: "#475569", margin: "2px 0 0" }}>Customer-wise · India + US · 1 USD = {data?.inrPerUsd} INR</p>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button onClick={() => loadData(true)} disabled={refreshing} style={S.ghostBtn}>{refreshing ? "⟳ Refreshing..." : "⟳ Refresh from Stripe"}</button>
+            <button onClick={doSend} disabled={sending} style={S.ghostBtn}>{sending ? "Sending..." : "✉ CS Reminders"}</button>
+            <button onClick={doExport} disabled={exporting} style={S.exportBtn}>{exporting ? "Syncing..." : "↑ Sync to Sheet"}</button>
+          </div>
         </div>
 
-        {/* 🔒 Admin toggle button */}
-        <button
-          onClick={() => {
-            if (isAdmin) {
-              setIsAdmin(false);
-              try { sessionStorage.removeItem("dash_admin"); } catch {}
-              if (!["all","ledger"].includes(activeTab)) setActiveTab("all");
-            } else {
-              setShowAdminModal(true);
-            }
-          }}
-          title={isAdmin ? "Logout admin" : "Admin login"}
-          style={{ background: isAdmin ? "#fef3c7" : "#f1f5f9", border: `1px solid ${isAdmin ? "#fbbf24" : "#cbd5e1"}`, borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>
-          {isAdmin ? "🔓" : "🔒"}
-        </button>
-      </div>
+        {/* KPI tiles — AR tabs only */}
+        {["all","active","inactive","autopay","manual"].includes(activeTab) && (
+          <div style={{ padding: "16px 24px 0", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 12 }}>
+            {[
+              { label: "Total O/S",  val: fmtUSD(grandTotal),                                                        sub: `${displayRows.length} customers`, color: "#6366f1" },
+              { label: "Avg DSO",    val: `${aggregateDSO}d`,                                                         sub: "days outstanding",                color: "#0ea5e9" },
+              { label: "Past Due",   val: pastDueCnt.toString(),                                                      sub: "invoices overdue",                color: "#f43f5e" },
+              { label: "90+ Days",   val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                     sub: "critical aging",                  color: "#ef4444" },
+              { label: "0–30 Days",  val: fmtUSD(agingTot["0-30"]||0),                                               sub: "current",                         color: "#22c55e" },
+            ].map(({ label, val, sub, color }) => (
+              <div key={label} style={{ background: "#fff", borderRadius: 12, padding: "16px 18px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", borderTop: `3px solid ${color}` }}>
+                <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.6, marginBottom: 6 }}>{label}</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", marginBottom: 2 }}>{val}</div>
+                <div style={{ fontSize: 11, color: "#94a3b8" }}>{sub}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {msg && <div style={{ ...S.toast, margin: "12px 24px 0" }}>{msg}</div>}
+
+        {/* Tab content */}
+        <div style={{ flex: 1, padding: "16px 24px 24px" }}>
 
       {/* ── ADMIN LOGIN MODAL ── */}
       {showAdminModal && (
@@ -2796,6 +2822,8 @@ export default function Dashboard() {
           })()}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
