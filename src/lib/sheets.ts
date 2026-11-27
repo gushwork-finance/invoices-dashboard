@@ -219,29 +219,30 @@ export async function exportToSheets(invoices: InvoiceRow[], dso: CustomerDSO[])
     dsoLookup.set(`${d.customer_id}::${d.account}`, { dso_days: d.invoice_count * 30, invoice_count: d.invoice_count });
   }
 
-  interface CustRow { customer_name:string; customer_email:string; domain:string; customer_status:string; business:string; cs_email:string; account:string; b0_30:number; b31_60:number; b61_90:number; b90plus:number; total:number; invoice_count:number; dso_days:number; }
+  interface CustRow { customer_name:string; customer_email:string; domain:string; customer_status:string; business:string; cs_email:string; account:string; b0_30:number; b31_60:number; b61_90:number; b90_180:number; b180plus:number; total:number; invoice_count:number; dso_days:number; }
   const custMap = new Map<string, CustRow>();
   for (const inv of invoices) {
     const usd = toUsd(inv.amount_due, inv.currency);
     const key = `${inv.customer_id}::${inv.account}`;
     if (!custMap.has(key)) {
       const d = dsoLookup.get(key) ?? { dso_days: 0, invoice_count: 0 };
-      custMap.set(key, { customer_name: inv.customer_name, customer_email: inv.customer_email, domain: inv.domain ?? "", customer_status: inv.customer_status ?? "", business: inv.business ?? "", cs_email: inv.cs_email ?? "", account: inv.account, b0_30:0, b31_60:0, b61_90:0, b90plus:0, total:0, invoice_count: d.invoice_count, dso_days: d.dso_days });
+      custMap.set(key, { customer_name: inv.customer_name, customer_email: inv.customer_email, domain: inv.domain ?? "", customer_status: inv.customer_status ?? "", business: inv.business ?? "", cs_email: inv.cs_email ?? "", account: inv.account, b0_30:0, b31_60:0, b61_90:0, b90_180:0, b180plus:0, total:0, invoice_count: d.invoice_count, dso_days: d.dso_days });
     }
     const c = custMap.get(key)!;
     c.total += usd;
     if (inv.aging_bucket === "0-30") c.b0_30 += usd;
     else if (inv.aging_bucket === "31-60") c.b31_60 += usd;
     else if (inv.aging_bucket === "61-90") c.b61_90 += usd;
-    else c.b90plus += usd;
+    else if (inv.aging_bucket === "90-180") c.b90_180 += usd;
+      else c.b180plus += usd;
   }
 
   const rows = Array.from(custMap.values()).sort((a, b) => b.total - a.total);
   const fmt = (n: number) => Math.round(n * 100) / 100;
-  const headers = ["Domain","Customer Name","Email","Account","Status","Business","CS Owner","0-30 Days (USD)","31-60 Days (USD)","61-90 Days (USD)","90+ Days (USD)","Total Outstanding (USD)","DSO (Days)","Invoice Count"];
-  const dataRows = rows.map(r => [r.domain, r.customer_name, r.customer_email, r.account, r.customer_status, r.business, r.cs_email, fmt(r.b0_30), fmt(r.b31_60), fmt(r.b61_90), fmt(r.b90plus), fmt(r.total), r.dso_days, r.invoice_count]);
-  const tot = rows.reduce((a,r) => ({ b0_30:a.b0_30+r.b0_30, b31_60:a.b31_60+r.b31_60, b61_90:a.b61_90+r.b61_90, b90plus:a.b90plus+r.b90plus, total:a.total+r.total }), {b0_30:0,b31_60:0,b61_90:0,b90plus:0,total:0});
-  const totalsRow = ["TOTAL","","","","","","",fmt(tot.b0_30),fmt(tot.b31_60),fmt(tot.b61_90),fmt(tot.b90plus),fmt(tot.total),"",""];
+  const headers = ["Domain","Account Name","Email","Region","Status","Business","CS Owner","0-30 Days (USD)","31-60 Days (USD)","61-90 Days (USD)","90-180 Days (USD)","180+ Days (USD)","Total Outstanding (USD)","DSO (Days)","Invoice Count"];
+  const dataRows = rows.map(r => [r.domain, r.customer_name, r.customer_email, r.account, r.customer_status, r.business, r.cs_email, fmt(r.b0_30), fmt(r.b31_60), fmt(r.b61_90), fmt(r.b90_180), fmt(r.b180plus), fmt(r.total), r.dso_days, r.invoice_count]);
+  const tot = rows.reduce((a,r) => ({ b0_30:a.b0_30+r.b0_30, b31_60:a.b31_60+r.b31_60, b61_90:a.b61_90+r.b61_90, b90_180:a.b90_180+r.b90_180, b180plus:a.b180plus+r.b180plus, total:a.total+r.total }), {b0_30:0,b31_60:0,b61_90:0,b90_180:0,b180plus:0,total:0});
+  const totalsRow = ["TOTAL","","","","","","",fmt(tot.b0_30),fmt(tot.b31_60),fmt(tot.b61_90),fmt(tot.b90_180),fmt(tot.b180plus),fmt(tot.total),"",""];
   const timestamp = new Date().toISOString().replace("T"," ").slice(0,19);
   const allValues = [
     [`Last updated: ${timestamp}`, ...Array(headers.length-1).fill("")],
@@ -250,7 +251,16 @@ export async function exportToSheets(invoices: InvoiceRow[], dso: CustomerDSO[])
     ...dataRows,
     totalsRow,
 ];
-  await sheets.spreadsheets.values.clear({ spreadsheetId: sheetId, range: TAB });
+  // Get numeric sheet tab ID and unmerge header rows before writing
+  const spreadsheetMeta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const tabMeta = (spreadsheetMeta.data.sheets ?? []).find((s: any) => s.properties?.title === TAB);
+  const tabSheetId = tabMeta?.properties?.sheetId ?? 0;
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: sheetId,
+    requestBody: { requests: [{ unmergeCells: { range: { sheetId: tabSheetId, startRowIndex: 0, endRowIndex: 3, startColumnIndex: 0, endColumnIndex: 20 } } }] }
+  });
+    await sheets.spreadsheets.values.clear({ spreadsheetId: sheetId, range: TAB });
   await sheets.spreadsheets.values.update({ spreadsheetId: sheetId, range: `${TAB}!A1`, valueInputOption: "USER_ENTERED", requestBody: { values: allValues } });
   return { url: `https://docs.google.com/spreadsheets/d/${sheetId}` };
 }
