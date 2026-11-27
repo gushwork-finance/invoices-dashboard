@@ -1588,12 +1588,12 @@ export default function Dashboard() {
 
       {/* ── SIDEBAR ── */}
       <aside style={{ width: sidebarOpen ? 230 : 0, minHeight: "100vh", background: "#0f172a", display: "flex", flexDirection: "column", borderRight: sidebarOpen ? "1px solid #1e293b" : "none", flexShrink: 0, overflow: "hidden", transition: "width 0.2s ease" }}>
-        <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid #1e293b" }}>
+        <div style={{ padding: "24px 20px 18px", borderBottom: "1px solid #1e293b" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 22 }}>📊</span>
+            <div style={{ width: 36, height: 36, background: "linear-gradient(135deg,#4f46e5,#7c3aed)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>📊</div>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#f8fafc", letterSpacing: -0.3 }}>Invoices</div>
-              <div style={{ fontSize: 10, color: "#475569", fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase" as const }}>Outstanding · AR</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: "#f8fafc", letterSpacing: -0.3 }}>Invoices</div>
+              <div style={{ fontSize: 10, color: "#475569", fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase" as const }}>Outstanding · AR</div>
             </div>
           </div>
         </div>
@@ -1620,7 +1620,7 @@ export default function Dashboard() {
                 { key: "creditNotes", label: "Credit Notes", icon: "📝" },
               ] as const).map(({ key, label, icon }) => (
                 <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
-                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
                   <span style={{ fontSize: 16 }}>{icon}</span>{label}
                 </button>
               ))}
@@ -1643,9 +1643,9 @@ export default function Dashboard() {
       </aside>
 
       {/* ── MAIN CONTENT ── */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "#f1f5f9", minWidth: 0 }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "#f8fafc", minWidth: 0 }}>
         {/* Top bar */}
-        <div style={{ background: "#0f172a", padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #1e293b", flexShrink: 0, flexWrap: "wrap", gap: 12 }}>
+        <div style={{ background: "#0f172a", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #1e293b", flexShrink: 0, flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <button onClick={() => setSidebarOpen(o => !o)} title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
               style={{ background: "transparent", border: "1px solid #334155", borderRadius: 7, color: "#94a3b8", cursor: "pointer", fontSize: 16, padding: "5px 10px", lineHeight: 1, flexShrink: 0 }}>
@@ -1671,35 +1671,35 @@ export default function Dashboard() {
 
         {/* KPI tiles + Business Breakdown — AR tabs only */}
         {["all","active","inactive","autopay","manual"].includes(activeTab) && (
-          <div style={{ padding: "16px 24px 0" }}>
+          <div style={{ padding: "20px 24px 0" }}>
             {/* KPI tiles row */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))", gap: 12, marginBottom: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 14, marginBottom: 14 }}>
               {[
-                { label: "Total O/S",  val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#4f46e5" },
-                { label: "Avg DSO",    val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#0369a1" },
-                { label: "Past Due",   val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#dc2626" },
-                { label: "90+ Days",   val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                 sub: "critical aging",                  color: "#b91c1c" },
-                { label: "0–30 Days",  val: fmtUSD(agingTot["0-30"]||0),                                           sub: "current",                         color: "#15803d" },
+                { label: "Total Outstanding", val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#4f46e5" },
+                { label: "Avg DSO",           val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#0369a1" },
+                { label: "Past Due",          val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#dc2626" },
+                { label: "90+ Days (Critical)",val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                sub: "critical aging",                  color: "#b91c1c" },
+                { label: "Current (0–30d)",   val: fmtUSD(agingTot["0-30"]||0),                                           sub: "within terms",                    color: "#15803d" },
               ].map(({ label, val, sub, color }) => (
-                <div key={label} style={{ background: "#fff", borderRadius: 10, padding: "16px 18px", boxShadow: "0 1px 3px rgba(0,0,0,0.07)", borderTop: `3px solid ${color}` }}>
-                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.8, marginBottom: 6 }}>{label}</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: color, marginBottom: 2, letterSpacing: -0.5 }}>{val}</div>
+                <div key={label} style={{ background: "#fff", borderRadius: 12, padding: "18px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", borderTop: `3px solid ${color}` }}>
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.9, marginBottom: 8 }}>{label}</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: color, marginBottom: 4, letterSpacing: -0.5 }}>{val}</div>
                   <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 500 }}>{sub}</div>
                 </div>
               ))}
             </div>
             {/* Business type breakdown — compact inline strip */}
             {activeTab === "all" && bizStats.length > 0 && (
-              <div style={{ background: "#fff", borderRadius: 10, padding: "12px 18px", boxShadow: "0 1px 3px rgba(0,0,0,0.07)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+              <div style={{ background: "#1e293b", borderRadius: 10, padding: "12px 18px", boxShadow: "0 1px 4px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" as const }}>By Type</div>
                 {bizStats.map(({ biz, total, count, dso }) => {
-                  const [fg, bg, border] = bizColor(biz);
+                  const [fg] = bizColor(biz);
                   return (
-                    <div key={biz} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 8, background: bg, border: `1px solid ${border}` }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: fg }}>{biz}</span>
-                      <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>{fmtUSD(total)}</span>
+                    <div key={biz} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", borderRadius: 8, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: fg }}>{biz}</span>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: "#f1f5f9" }}>{fmtUSD(total)}</span>
                       <span style={{ fontSize: 11, color: "#64748b" }}>{count}c</span>
-                      {dso > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: dsoColor(dso), background: dsoBg(dso), borderRadius: 20, padding: "1px 7px" }}>DSO {dso}d</span>}
+                      {dso > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: dsoColor(dso), background: `${dsoBg(dso)}22`, borderRadius: 20, padding: "1px 7px", border: `1px solid ${dsoColor(dso)}44` }}>DSO {dso}d</span>}
                     </div>
                   );
                 })}
@@ -1711,7 +1711,7 @@ export default function Dashboard() {
         {msg && <div style={{ ...S.toast, margin: "12px 24px 0" }}>{msg}</div>}
 
         {/* Tab content */}
-        <div style={{ flex: 1, padding: "16px 24px 24px" }}>
+        <div style={{ flex: 1, padding: "16px 24px 32px" }}>
 
       {/* ── ADMIN LOGIN MODAL ── */}
       {showAdminModal && (
@@ -2516,7 +2516,7 @@ export default function Dashboard() {
       {activeTab !== "ledger" && activeTab !== "planChanges" && activeTab !== "invoiceDump" && activeTab !== "creditNotes" && (
         <>
           {/* ── AGING BREAKDOWN STRIP ── */}
-          <div style={{ background: "#fff", borderRadius: 12, padding: "14px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", marginBottom: 20, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+          <div style={{ background: "#fff", borderRadius: 12, padding: "14px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", marginBottom: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
             <div style={{ fontSize: 10, fontWeight: 800, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" }}>Aging Breakdown</div>
             <div style={{ flex: 1, height: 8, borderRadius: 6, overflow: "hidden", display: "flex", minWidth: 140 }}>
               {BUCKETS.map(b => agingTot[b] > 0 ? <div key={b} title={`${b}d: ${fmtUSD(agingTot[b])}`} style={{ flex: agingTot[b], background: agingColor(b), minWidth: 2 }} /> : null)}
@@ -2530,7 +2530,7 @@ export default function Dashboard() {
           </div>
 
           {/* ── AGING MODE TOGGLE ── */}
-          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 16, background: "#fff", padding: "10px 16px", borderRadius: 10, boxShadow: "0 1px 3px rgba(0,0,0,0.05)", flexWrap: "wrap" }}>
+          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 16, background: "#fff", padding: "10px 18px", borderRadius: 10, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", flexWrap: "wrap" }}>
             <AgingModeToggle />
           </div>
 
@@ -2621,7 +2621,7 @@ export default function Dashboard() {
           {/* ── SEARCH + FILTER BAR + TABLE ── */}
           {(activeTab !== "autopay" && activeTab !== "manual") || pmTabExpanded ? <>
 
-          <div style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: "#fff", padding: "12px 16px", borderRadius: 10, boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
+          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: "#fff", padding: "14px 18px", borderRadius: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0" }}>
             <input style={S.searchInput} placeholder="🔍  Search customer, domain, email..." value={search} onChange={e => setSearch(e.target.value)} />
             <span style={{ color: "#64748b", fontSize: 13, fontWeight: 500 }}>{displayRows.length} customers · {fmtUSD(grandTotal)}</span>
             {aggregateDSO > 0 && (
@@ -2828,7 +2828,7 @@ export default function Dashboard() {
               </tbody>
               {displayRows.length > 0 && (
                 <tfoot>
-                  <tr style={{ background: "#f1f5f9", fontWeight: 800 }}>
+                  <tr style={{ background: "#f8fafc", fontWeight: 800 }}>
                     <td style={{ ...S.td, fontWeight: 800, color: "#0f172a" }} colSpan={5}>
                       Subtotal — {displayRows.length} customers
                       {aggregateDSO > 0 && (
@@ -3037,7 +3037,7 @@ export default function Dashboard() {
 }
 
 const S: Record<string, React.CSSProperties> = {
-  page:        { maxWidth: 1700, margin: "0 auto", padding: "24px 20px", background: "#f1f5f9", minHeight: "100vh" },
+  page:        { maxWidth: 1700, margin: "0 auto", padding: "24px 20px", background: "#f8fafc", minHeight: "100vh" },
   header:      { display: "flex", alignItems: "center", justifyContent: "space-between", background: "linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%)", borderRadius: 14, padding: "22px 28px", marginBottom: 20, flexWrap: "wrap", gap: 12, boxShadow: "0 4px 24px rgba(99,102,241,0.22)" },
   ghostBtn:    { background: "rgba(255,255,255,0.1)", color: "#e2e8f0", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, padding: "9px 16px", fontWeight: 600, fontSize: 13, cursor: "pointer" },
   exportBtn:   { background: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 2px 10px rgba(99,102,241,0.45)" },
@@ -3052,10 +3052,10 @@ const S: Record<string, React.CSSProperties> = {
   cardSub:     { fontSize: 12, color: "#94a3b8" },
   sectionLabel:{ fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 10, letterSpacing: 0.8, textTransform: "uppercase" as const },
   searchInput: { border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 14px", fontSize: 14, width: 320, outline: "none", background: "#fff" },
-  tableWrap:   { background: "#fff", borderRadius: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", overflow: "auto", marginBottom: 20, maxHeight: "calc(100vh - 440px)", minHeight: 220 },
+  tableWrap:   { background: "#fff", borderRadius: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", overflow: "auto", marginBottom: 20, maxHeight: "calc(100vh - 440px)", minHeight: 220 },
   table:       { width: "100%", borderCollapse: "collapse", fontSize: 14 },
   th:          { textAlign: "left" as const, padding: "13px 14px", fontWeight: 700, fontSize: 11, borderBottom: "2px solid #0f172a", whiteSpace: "nowrap" as const, background: "#1e293b", color: "#94a3b8", textTransform: "uppercase" as const, letterSpacing: 0.5, position: "sticky" as const, top: 0, zIndex: 10 },
   td:          { padding: "11px 14px", borderBottom: "1px solid #f1f5f9", verticalAlign: "middle" },
-  center:      { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100vh", gap: 8, background: "#f1f5f9" },
+  center:      { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100vh", gap: 8, background: "#f8fafc" },
   spin:        { width: 40, height: 40, border: "4px solid #e2e8f0", borderTop: "4px solid #6366f1", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
 };
