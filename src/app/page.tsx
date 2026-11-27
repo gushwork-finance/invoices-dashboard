@@ -111,17 +111,17 @@ const fmtDate = (d: string | null | undefined) => {
 };
 
 const AGING_COLORS: Record<AgingBucket, string> = {
-  "0-30":   "#10b981",
-  "31-60":  "#f59e0b",
-  "61-90":  "#f97316",
-  "90-180": "#ef4444",
-  "180+":   "#7c3aed",
+  "0-30": "#64748b",
+  "31-60": "#b45309",
+  "61-90": "#c2410c",
+  "90-180": "#b91c1c",
+  "180+": "#7f1d1d",
 };
 const agingColor = (b: AgingBucket) => AGING_COLORS[b];
 const BUCKETS: AgingBucket[] = ["0-30", "31-60", "61-90", "90-180", "180+"];
 
 function statusStyle(s: string): React.CSSProperties {
-  const base: React.CSSProperties = { borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, display: "inline-block" };
+  const base: React.CSSProperties = { borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, display: "inline-block" };
   if (s === "Active")   return { ...base, color: "#065f46", background: "#d1fae5", border: "1px solid #6ee7b7" };
   if (s === "Inactive") return { ...base, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d" };
   if (s === "Churned")  return { ...base, color: "#7f1d1d", background: "#fee2e2", border: "1px solid #fca5a5" };
@@ -129,12 +129,12 @@ function statusStyle(s: string): React.CSSProperties {
 }
 
 const BIZ_PALETTE: [string, string, string][] = [
-  ["#4f46e5", "#eef2ff", "#c7d2fe"],
-  ["#7c3aed", "#f5f3ff", "#ddd6fe"],
-  ["#0891b2", "#ecfeff", "#a5f3fc"],
-  ["#059669", "#ecfdf5", "#6ee7b7"],
-  ["#d97706", "#fffbeb", "#fde68a"],
-  ["#db2777", "#fdf2f8", "#fbcfe8"],
+  ["#334155", "#f1f5f9", "#e2e8f0"],
+  ["#334155", "#f1f5f9", "#e2e8f0"],
+  ["#334155", "#f1f5f9", "#e2e8f0"],
+  ["#334155", "#f1f5f9", "#e2e8f0"],
+  ["#334155", "#f1f5f9", "#e2e8f0"],
+  ["#334155", "#f1f5f9", "#e2e8f0"],
 ];
 function bizColor(text: string): [string, string, string] {
   const idx = text.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % BIZ_PALETTE.length;
@@ -142,8 +142,8 @@ function bizColor(text: string): [string, string, string] {
 }
 const acctStyle = (a: string): React.CSSProperties =>
   a === "India"
-    ? { background: "#eef2ff", color: "#4338ca", padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, border: "1px solid #c7d2fe" }
-    : { background: "#ecfdf5", color: "#047857", padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, border: "1px solid #6ee7b7" };
+    ? { background: "#eef2ff", color: "#4338ca", padding: "3px 10px", borderRadius: 20, fontSize: 13, fontWeight: 700, border: "1px solid #c7d2fe" }
+    : { background: "#ecfdf5", color: "#047857", padding: "3px 10px", borderRadius: 20, fontSize: 13, fontWeight: 700, border: "1px solid #6ee7b7" };
 
 function dsoColor(d: number) {
   if (d > 90) return "#ef4444";
@@ -159,7 +159,7 @@ function dsoBg(d: number) {
 }
 
 function invoiceStatusStyle(s: string): React.CSSProperties {
-  const base: React.CSSProperties = { borderRadius: 20, padding: "2px 9px", fontSize: 11, fontWeight: 700, display: "inline-block" };
+  const base: React.CSSProperties = { borderRadius: 20, padding: "2px 9px", fontSize: 13, fontWeight: 700, display: "inline-block" };
   if (s === "paid")          return { ...base, color: "#065f46", background: "#d1fae5", border: "1px solid #6ee7b7" };
   if (s === "open")          return { ...base, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d" };
   if (s === "void")          return { ...base, color: "#64748b", background: "#f1f5f9", border: "1px solid #cbd5e1" };
@@ -256,7 +256,7 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
       <div style={{ fontSize: 13, fontWeight: 800, color: "#4338ca", marginBottom: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         📬 Collection Sequence
         <span style={{ fontWeight: 600, color: "#64748b" }}>{domain}</span>
-        <span style={{ fontSize: 11, background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "2px 8px", fontWeight: 700 }}>
+        <span style={{ fontSize: 13, background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "2px 8px", fontWeight: 700 }}>
           {entries.length} {entries.length === 1 ? "touchpoint" : "touchpoints"}
         </span>
       </div>
@@ -274,12 +274,12 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
             return (
               <div key={e.id} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0 }}>
-                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#ede9fe", color: "#6366f1", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{idx + 1}</div>
+                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#ede9fe", color: "#6366f1", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{idx + 1}</div>
                   {idx < entries.length - 1 && <div style={{ width: 2, height: 20, background: "#e2e8f0" }} />}
                 </div>
                 <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", flex: 1, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 11, fontWeight: 800, color: "#4338ca" }}>{e.seqLabel}</span>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: "#4338ca" }}>{e.seqLabel}</span>
                     <span style={{ fontSize: 10, color: "#94a3b8" }}>{fmtDate(e.date)}</span>
                     <span style={{ fontSize: 10, fontWeight: 700, color: sm.color, background: sm.color + "18", borderRadius: 10, padding: "1px 7px", border: `1px solid ${sm.color}44` }}>
                       {sm.label}
@@ -451,6 +451,8 @@ export default function Dashboard() {
   /** Months selected as columns for the revenue view — NOT empty-means-all like planMonthsF; defaults to the 2 most recent months once data loads. */
   const [revenueMonthsF, setRevenueMonthsF] = useState<Set<string>>(new Set());
   const [revenueMonthPickerOpen, setRevenueMonthPickerOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const PAGE_SIZE = 50;
 
   // ── Data loading ─────────────────────────────────────────────────────────
   const loadData = useCallback((isRefresh = false) => {
@@ -752,6 +754,7 @@ export default function Dashboard() {
   }, [activeTab, data, bizF, acctF, statF, csF, search, openInvoiceMap, sortCol, sortDir]);
 
   const displayRows = (activeTab === "autopay" || activeTab === "manual") ? payModeCustRows : custRows;
+  const paginatedRows = displayRows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
 
   const invoicesByKey = useMemo(() => {
     const m = new Map<string, InvoiceRowWithUsd[]>();
@@ -1365,7 +1368,7 @@ export default function Dashboard() {
 
   function downloadARCSV() {
     const headers = ["Domain","Customer","Account","Status","Business","CS Owner","Payment","0-30d","31-60d","61-90d","90-180d","180+d","Total (USD)","DSO (days)","Sales 3M (USD)"];
-    const rows = displayRows.map(r => [
+    const rows = paginatedRows.map(r => [
       r.domain, r.customer_name, r.account, r.customer_status, r.business, r.cs_email,
       r.collection_method === "charge_automatically" ? "Auto" : "Manual",
       r.b0_30.toFixed(2), r.b31_60.toFixed(2), r.b61_90.toFixed(2), r.b90_180.toFixed(2), r.b180plus.toFixed(2),
@@ -1516,7 +1519,7 @@ export default function Dashboard() {
   }
 
   // ── Sub-components ────────────────────────────────────────────────────────
-  const sel: React.CSSProperties = { fontSize: 11, border: "1px solid #e2e8f0", borderRadius: 6, padding: "4px 6px", background: "#fff", cursor: "pointer", width: "100%", color: "#374151" };
+  const sel: React.CSSProperties = { fontSize: 13, border: "1px solid #e2e8f0", borderRadius: 6, padding: "4px 6px", background: "#fff", cursor: "pointer", width: "100%", color: "#374151" };
   const FTh = ({ children }: { children?: React.ReactNode }) =>
     <th style={{ padding: "4px 14px 8px", borderBottom: "2px solid #0f172a", background: "#253347", position: "sticky" as const, top: 46, zIndex: 9 }}>{children}</th>;
   const Th = ({ label, col, color }: { label: string; col: keyof CustRow; color?: string }) => (
@@ -1536,12 +1539,12 @@ export default function Dashboard() {
   // ── Aging mode toggle ─────────────────────────────────────────────────────
   const AgingModeToggle = () => (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5, whiteSpace: "nowrap" }}>Age from:</span>
+      <span style={{ fontSize: 13, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5, whiteSpace: "nowrap" }}>Age from:</span>
       <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 7, padding: 2, gap: 1 }}>
         <button
           onClick={() => setAgingMode("due_date")}
           style={{
-            fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
+            fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
             background: agingMode === "due_date" ? "#6366f1" : "transparent",
             color: agingMode === "due_date" ? "#fff" : "#64748b",
             transition: "all 0.15s",
@@ -1551,7 +1554,7 @@ export default function Dashboard() {
         <button
           onClick={() => setAgingMode("invoice_date")}
           style={{
-            fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
+            fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
             background: agingMode === "invoice_date" ? "#6366f1" : "transparent",
             color: agingMode === "invoice_date" ? "#fff" : "#64748b",
             transition: "all 0.15s",
@@ -1684,7 +1687,7 @@ export default function Dashboard() {
                 <div key={label} style={{ background: "#fff", borderRadius: 12, padding: "18px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", borderTop: `3px solid ${color}` }}>
                   <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.9, marginBottom: 8 }}>{label}</div>
                   <div style={{ fontSize: 24, fontWeight: 800, color: color, marginBottom: 4, letterSpacing: -0.5 }}>{val}</div>
-                  <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 500 }}>{sub}</div>
+                  <div style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>{sub}</div>
                 </div>
               ))}
             </div>
@@ -1696,10 +1699,10 @@ export default function Dashboard() {
                   const [fg] = bizColor(biz);
                   return (
                     <div key={biz} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", borderRadius: 8, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: fg }}>{biz}</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: fg }}>{biz}</span>
                       <span style={{ fontSize: 14, fontWeight: 800, color: "#f1f5f9" }}>{fmtUSD(total)}</span>
-                      <span style={{ fontSize: 11, color: "#64748b" }}>{count}c</span>
-                      {dso > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: dsoColor(dso), background: `${dsoBg(dso)}22`, borderRadius: 20, padding: "1px 7px", border: `1px solid ${dsoColor(dso)}44` }}>DSO {dso}d</span>}
+                      <span style={{ fontSize: 13, color: "#64748b" }}>{count}c</span>
+                      {dso > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: dsoColor(dso), background: `${dsoBg(dso)}22`, borderRadius: 20, padding: "1px 7px", border: `1px solid ${dsoColor(dso)}44` }}>DSO {dso}d</span>}
                     </div>
                   );
                 })}
@@ -1817,7 +1820,7 @@ export default function Dashboard() {
                   onChange={e => setLedgerSearch(e.target.value)}
                 />
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Account</label>
+                  <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Account</label>
                   <select style={{ ...sel, width: 100 }} value={ledgerAcctF} onChange={e => setLedgerAcctF(e.target.value)}>
                     <option value="All">All</option>
                     <option value="India">India</option>
@@ -1825,14 +1828,14 @@ export default function Dashboard() {
                   </select>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Status</label>
+                  <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Status</label>
                   <select style={{ ...sel, width: 120 }} value={ledgerStatF} onChange={e => setLedgerStatF(e.target.value)}>
                     <option value="All">All</option>
                     {ledgerStatOptions.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Business</label>
+                  <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Business</label>
                   <select style={{ ...sel, width: 140 }} value={ledgerBizF} onChange={e => setLedgerBizF(e.target.value)}>
                     <option value="All">All</option>
                     {ledgerBizOptions.map(b => <option key={b} value={b}>{b}</option>)}
@@ -1897,7 +1900,7 @@ export default function Dashboard() {
                             onMouseLeave={e => (e.currentTarget.style.background = rowBg)}>
                             <td style={S.td}>
                               <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{cust.domain || "—"}</div>
-                              <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 1 }}>{cust.customer_name}</div>
+                              <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 1 }}>{cust.customer_name}</div>
                               <div style={{ fontSize: 10, color: "#cbd5e1", marginTop: 1 }}>{cust.customer_email}</div>
                             </td>
                             <td style={S.td}><span style={acctStyle(cust.account)}>{cust.account}</span></td>
@@ -1906,8 +1909,8 @@ export default function Dashboard() {
                             <td style={S.td}><span style={{ fontSize: 12, color: "#475569" }}>{cust.cs_email?.split("@")[0] || "—"}</span></td>
                             <td style={S.td}>
                               {cust.collection_method === "charge_automatically"
-                                ? <span style={{ background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, border: "1px solid #c4b5fd" }}>🤖 Auto</span>
-                                : <span style={{ background: "#fef9c3", color: "#92400e", borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, border: "1px solid #fde68a" }}>📧 Manual</span>}
+                                ? <span style={{ background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #c4b5fd" }}>🤖 Auto</span>
+                                : <span style={{ background: "#fef9c3", color: "#92400e", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #fde68a" }}>📧 Manual</span>}
                             </td>
                             <td style={{ ...S.td, fontSize: 12, color: "#475569" }}>{fmtDate(cust.first_invoice_date)}</td>
                             <td style={{ ...S.td, fontSize: 12, color: "#475569" }}>{fmtDate(cust.latest_invoice_date)}</td>
@@ -1922,7 +1925,7 @@ export default function Dashboard() {
                             <td style={S.td}>
                               <button
                                 onClick={() => toggleLedgerExpand(cust.customer_id)}
-                                style={{ fontSize: 11, background: isExp ? "#ede9fe" : "#f8fafc", color: "#6366f1", border: "1px solid #c4b5fd", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontWeight: 600 }}>
+                                style={{ fontSize: 13, background: isExp ? "#ede9fe" : "#f8fafc", color: "#6366f1", border: "1px solid #c4b5fd", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontWeight: 600 }}>
                                 {isExp ? "▲ Collapse" : "▼ View Invoices"}
                               </button>
                             </td>
@@ -1957,7 +1960,7 @@ export default function Dashboard() {
                                       <span style={{ minWidth: 100, fontSize: 12, color: inv.due_date ? "#475569" : "#94a3b8" }}>
                                         {fmtDate(inv.due_date) || "—"}
                                       </span>
-                                      <span style={{ minWidth: 160, fontSize: 11, color: "#64748b" }}>
+                                      <span style={{ minWidth: 160, fontSize: 13, color: "#64748b" }}>
                                         {inv.period_start && inv.period_end
                                           ? `${fmtDate(inv.period_start)} → ${fmtDate(inv.period_end)}`
                                           : "—"}
@@ -1976,19 +1979,19 @@ export default function Dashboard() {
                                       <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                         {inv.invoice_url && (
                                           <a href={inv.invoice_url} target="_blank" rel="noreferrer"
-                                            style={{ fontSize: 11, color: "#6366f1", background: "#ede9fe", border: "1px solid #c4b5fd", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
+                                            style={{ fontSize: 13, color: "#6366f1", background: "#ede9fe", border: "1px solid #c4b5fd", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
                                             🔗 View
                                           </a>
                                         )}
                                         {inv.invoice_pdf && (
                                           <a href={inv.invoice_pdf} target="_blank" rel="noreferrer" download
-                                            style={{ fontSize: 11, color: "#0891b2", background: "#ecfeff", border: "1px solid #a5f3fc", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
+                                            style={{ fontSize: 13, color: "#0891b2", background: "#ecfeff", border: "1px solid #a5f3fc", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
                                             ⬇ PDF
                                           </a>
                                         )}
                                         {inv.receipt_url && inv.status === "paid" && (
                                           <a href={inv.receipt_url} target="_blank" rel="noreferrer"
-                                            style={{ fontSize: 11, color: "#059669", background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
+                                            style={{ fontSize: 13, color: "#059669", background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
                                             🧾 Receipt
                                           </a>
                                         )}
@@ -2008,6 +2011,16 @@ export default function Dashboard() {
                       );
                     })}
                   </tbody>
+                {/* Pagination */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderTop: "1px solid #e2e8f0", background: "#f8fafc" }}>
+                  <span style={{ fontSize: 13, color: "#64748b" }}>
+                    Showing {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, displayRows.length)} of {displayRows.length}
+                  </span>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0} style={{ padding: "6px 14px", borderRadius: 6, border: "1px solid #cbd5e1", background: currentPage === 0 ? "#f1f5f9" : "#fff", color: currentPage === 0 ? "#94a3b8" : "#334155", cursor: currentPage === 0 ? "not-allowed" : "pointer", fontSize: 13 }}>← Prev</button>
+                    <button onClick={() => setCurrentPage(p => Math.min(Math.ceil(displayRows.length / PAGE_SIZE) - 1, p + 1))} disabled={(currentPage + 1) * PAGE_SIZE >= displayRows.length} style={{ padding: "6px 14px", borderRadius: 6, border: "1px solid #cbd5e1", background: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "#f1f5f9" : "#fff", color: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "#94a3b8" : "#334155", cursor: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "not-allowed" : "pointer", fontSize: 13 }}>Next →</button>
+                  </div>
+                </div>
                 </table>
               </div>
               <div style={{ textAlign: "center", padding: "12px 0", color: "#94a3b8", fontSize: 12 }}>
@@ -2079,11 +2092,11 @@ export default function Dashboard() {
           {!planLoading && planData && (
             <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
               <div style={{ background: "#fff", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 18px" }}>
-                <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 700, textTransform: "uppercase" as const }}>⬆ Upgrades</div>
+                <div style={{ fontSize: 13, color: "#16a34a", fontWeight: 700, textTransform: "uppercase" as const }}>⬆ Upgrades</div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: "#16a34a" }}>{planUpgradeCount}</div>
               </div>
               <div style={{ background: "#fff", border: "1px solid #fecaca", borderRadius: 10, padding: "12px 18px" }}>
-                <div style={{ fontSize: 11, color: "#dc2626", fontWeight: 700, textTransform: "uppercase" as const }}>⬇ Downgrades</div>
+                <div style={{ fontSize: 13, color: "#dc2626", fontWeight: 700, textTransform: "uppercase" as const }}>⬇ Downgrades</div>
                 <div style={{ fontSize: 22, fontWeight: 800, color: "#dc2626" }}>{planDowngradeCount}</div>
               </div>
             </div>
@@ -2121,7 +2134,7 @@ export default function Dashboard() {
                         <tr key={`${c.account}-${c.customer_id}`} style={{ background: rowBg }}>
                           <td style={S.td}>
                             <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{c.domain || "—"}</div>
-                            <div style={{ fontSize: 11, color: "#94a3b8" }}>{c.customer_name}</div>
+                            <div style={{ fontSize: 13, color: "#94a3b8" }}>{c.customer_name}</div>
                           </td>
                           <td style={S.td}><span style={acctStyle(c.account)}>{c.account}</span></td>
                           <td style={S.td}>{c.business || <span style={{ color: "#cbd5e1" }}>—</span>}</td>
@@ -2130,7 +2143,7 @@ export default function Dashboard() {
                           <td style={{ ...S.td, fontWeight: 700 }}>{c.plan_value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                           <td style={{ ...S.td, fontSize: 12, color: "#64748b" }}>{c.plan_summary || "—"}</td>
                           <td style={S.td}>
-                            <span style={{ borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, display: "inline-block", whiteSpace: "nowrap", ...statusStyle }}>
+                            <span style={{ borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, display: "inline-block", whiteSpace: "nowrap", ...statusStyle }}>
                               {c.status === "Upgrade" ? "⬆ " : c.status === "Downgrade" ? "⬇ " : ""}{c.status}
                             </span>
                           </td>
@@ -2166,7 +2179,7 @@ export default function Dashboard() {
                   onChange={e => setPlanSearch(e.target.value)}
                 />
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Account</label>
+                  <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Account</label>
                   <select style={{ ...sel, width: 100 }} value={planAcctF} onChange={e => setPlanAcctF(e.target.value)}>
                     <option value="All">All</option>
                     <option value="India">India</option>
@@ -2174,7 +2187,7 @@ export default function Dashboard() {
                   </select>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Type</label>
+                  <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Type</label>
                   <select style={{ ...sel, width: 140 }} value={planTypeF} onChange={e => setPlanTypeF(e.target.value as typeof planTypeF)}>
                     <option value="All">All</option>
                     <option value="Upgrade">Upgrade</option>
@@ -2184,7 +2197,7 @@ export default function Dashboard() {
                   </select>
                 </div>
                 <div style={{ position: "relative" }}>
-                  <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap", marginRight: 6 }}>Month</label>
+                  <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap", marginRight: 6 }}>Month</label>
                   <button
                     onClick={() => setPlanMonthPickerOpen(v => !v)}
                     style={{ ...sel, width: "auto", minWidth: 140, textAlign: "left", display: "inline-flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -2214,12 +2227,12 @@ export default function Dashboard() {
                       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, paddingTop: 8, borderTop: "1px solid #f1f5f9" }}>
                         <button
                           onClick={() => setPlanMonthsF(new Set())}
-                          style={{ fontSize: 11, color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                          style={{ fontSize: 13, color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                           Clear
                         </button>
                         <button
                           onClick={() => setPlanMonthPickerOpen(false)}
-                          style={{ fontSize: 11, color: "#6366f1", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                          style={{ fontSize: 13, color: "#6366f1", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                           Done
                         </button>
                       </div>
@@ -2256,14 +2269,14 @@ export default function Dashboard() {
                           <td style={{ ...S.td, fontSize: 12, color: "#475569" }}>{fmtDate(c.detected_at.split("T")[0])}</td>
                           <td style={S.td}>
                             <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{c.domain || "—"}</div>
-                            <div style={{ fontSize: 11, color: "#94a3b8" }}>{c.customer_name}</div>
+                            <div style={{ fontSize: 13, color: "#94a3b8" }}>{c.customer_name}</div>
                           </td>
                           <td style={S.td}><span style={acctStyle(c.account)}>{c.account}</span></td>
                           <td style={S.td}>{c.business || <span style={{ color: "#cbd5e1" }}>—</span>}</td>
                           <td style={S.td}><span style={{ fontSize: 12, color: "#475569" }}>{c.cs_email?.split("@")[0] || "—"}</span></td>
                           <td style={{ ...S.td, fontWeight: 700, color: "#475569" }}>{c.new_currency || c.previous_currency || "—"}</td>
                           <td style={S.td}>
-                            <span style={{ borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, display: "inline-block", ...typeStyle }}>
+                            <span style={{ borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, display: "inline-block", ...typeStyle }}>
                               {c.change_type === "Upgrade" ? "⬆ " : c.change_type === "Downgrade" ? "⬇ " : ""}{c.change_type}
                             </span>
                           </td>
@@ -2305,14 +2318,14 @@ export default function Dashboard() {
                 <>
                   <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
                     <div style={{ background: "#fff", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 18px" }}>
-                      <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 700, textTransform: "uppercase" as const }}>⬆ Net Upsell (selected range)</div>
+                      <div style={{ fontSize: 13, color: "#16a34a", fontWeight: 700, textTransform: "uppercase" as const }}>⬆ Net Upsell (selected range)</div>
                       <div style={{ fontSize: 22, fontWeight: 800, color: "#16a34a" }}>{revenueUpgradeCount}</div>
                       <div style={{ fontSize: 12, color: "#16a34a", marginTop: 2 }}>
                         {revenueNetUpsellTotals.size === 0 ? "—" : Array.from(revenueNetUpsellTotals.entries()).map(([cur, amt]) => `+${cur} ${amt.toLocaleString("en-US", { maximumFractionDigits: 0 })}`).join(" · ")}
                       </div>
                     </div>
                     <div style={{ background: "#fff", border: "1px solid #fecaca", borderRadius: 10, padding: "12px 18px" }}>
-                      <div style={{ fontSize: 11, color: "#dc2626", fontWeight: 700, textTransform: "uppercase" as const }}>⬇ Net Downgrade (selected range)</div>
+                      <div style={{ fontSize: 13, color: "#dc2626", fontWeight: 700, textTransform: "uppercase" as const }}>⬇ Net Downgrade (selected range)</div>
                       <div style={{ fontSize: 22, fontWeight: 800, color: "#dc2626" }}>{revenueDowngradeCount}</div>
                       <div style={{ fontSize: 12, color: "#dc2626", marginTop: 2 }}>
                         {revenueNetDowngradeTotals.size === 0 ? "—" : Array.from(revenueNetDowngradeTotals.entries()).map(([cur, amt]) => `-${cur} ${amt.toLocaleString("en-US", { maximumFractionDigits: 0 })}`).join(" · ")}
@@ -2328,7 +2341,7 @@ export default function Dashboard() {
                       onChange={e => setPlanSearch(e.target.value)}
                     />
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Account</label>
+                      <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap" }}>Account</label>
                       <select style={{ ...sel, width: 100 }} value={planAcctF} onChange={e => setPlanAcctF(e.target.value)}>
                         <option value="All">All</option>
                         <option value="India">India</option>
@@ -2336,7 +2349,7 @@ export default function Dashboard() {
                       </select>
                     </div>
                     <div style={{ position: "relative" }}>
-                      <label style={{ fontSize: 11, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap", marginRight: 6 }}>Months to compare</label>
+                      <label style={{ fontSize: 13, color: "#64748b", fontWeight: 700, whiteSpace: "nowrap", marginRight: 6 }}>Months to compare</label>
                       <button
                         onClick={() => setRevenueMonthPickerOpen(v => !v)}
                         style={{ ...sel, width: "auto", minWidth: 160, textAlign: "left", display: "inline-flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -2364,17 +2377,17 @@ export default function Dashboard() {
                           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, paddingTop: 8, borderTop: "1px solid #f1f5f9", gap: 10 }}>
                             <button
                               onClick={() => setRevenueMonthsF(new Set(sensibleDefaultMonths))}
-                              style={{ fontSize: 11, color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                              style={{ fontSize: 13, color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                               Reset to latest 2
                             </button>
                             <button
                               onClick={() => setRevenueMonthsF(new Set(revenueMonthOptions))}
-                              style={{ fontSize: 11, color: "#16a34a", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                              style={{ fontSize: 13, color: "#16a34a", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                               Select all
                             </button>
                             <button
                               onClick={() => setRevenueMonthPickerOpen(false)}
-                              style={{ fontSize: 11, color: "#6366f1", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                              style={{ fontSize: 13, color: "#6366f1", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                               Done
                             </button>
                           </div>
@@ -2442,7 +2455,7 @@ export default function Dashboard() {
                             <tr key={e.key} style={{ background: rowBg }}>
                               <td style={S.td}>
                                 <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{e.domain || "—"}</div>
-                                <div style={{ fontSize: 11, color: "#94a3b8" }}>{e.customer_name}</div>
+                                <div style={{ fontSize: 13, color: "#94a3b8" }}>{e.customer_name}</div>
                               </td>
                               <td style={S.td}><span style={acctStyle(e.account)}>{e.account}</span></td>
                               <td style={S.td}>{e.business || <span style={{ color: "#cbd5e1" }}>—</span>}</td>
@@ -2450,7 +2463,7 @@ export default function Dashboard() {
                               <td style={{ ...S.td, fontWeight: 700, color: "#475569" }}>{e.currency || "—"}</td>
                               <td style={{ ...S.td, fontSize: 12, color: "#475569" }}>{planMonthLabel(e.month)}</td>
                               <td style={S.td}>
-                                <span style={{ borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, display: "inline-block", whiteSpace: "nowrap", ...chipStyle(e.change_type) }}>
+                                <span style={{ borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, display: "inline-block", whiteSpace: "nowrap", ...chipStyle(e.change_type) }}>
                                   {e.change_type === "Upgrade" ? "⬆ " : e.change_type === "Downgrade" ? "⬇ " : ""}{e.change_type}
                                 </span>
                               </td>
@@ -2460,7 +2473,7 @@ export default function Dashboard() {
                               <td style={{ ...S.td, fontSize: 13, fontWeight: 600, color: e.new_rate > 0 ? "#0f172a" : "#cbd5e1" }}>
                                 {e.new_rate > 0 ? e.new_rate.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
                               </td>
-                              <td style={{ ...S.td, fontSize: 11, color: "#475569" }}>
+                              <td style={{ ...S.td, fontSize: 13, color: "#475569" }}>
                                 {showInvoices ? e.invoices.map(iv => `${iv.invoice_number}${iv.status === "paid" ? "✓" : "○"}`).join(", ") : <span style={{ color: "#cbd5e1" }}>—</span>}
                               </td>
                             </tr>
@@ -2490,7 +2503,7 @@ export default function Dashboard() {
                               <tr key={u.key} style={{ background: i % 2 === 0 ? "#fff" : "#fafbff" }}>
                                 <td style={S.td}>
                                   <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{u.domain || "—"}</div>
-                                  <div style={{ fontSize: 11, color: "#94a3b8" }}>{u.customer_name}</div>
+                                  <div style={{ fontSize: 13, color: "#94a3b8" }}>{u.customer_name}</div>
                                 </td>
                                 <td style={S.td}><span style={acctStyle(u.account)}>{u.account}</span></td>
                                 <td style={S.td}>{u.business || <span style={{ color: "#cbd5e1" }}>—</span>}</td>
@@ -2589,7 +2602,7 @@ export default function Dashboard() {
                 </div>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
                   <div style={{ flex: 1, minWidth: 180, background: "#f0fdf4", borderRadius: 10, padding: "14px 18px", border: "1px solid #bbf7d0" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#166534", textTransform: "uppercase" as const, letterSpacing: 0.5, marginBottom: 4 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#166534", textTransform: "uppercase" as const, letterSpacing: 0.5, marginBottom: 4 }}>
                       {isAuto ? "✓ Auto Pay Working" : "📧 Manual — Up to date"}
                     </div>
                     <div style={{ fontSize: 26, fontWeight: 800, color: "#15803d" }}>{healthy.length}</div>
@@ -2599,14 +2612,14 @@ export default function Dashboard() {
                     <div
                       onClick={() => setPmTabExpanded(v => !v)}
                       style={{ flex: 1, minWidth: 180, background: "#fef2f2", borderRadius: 10, padding: "14px 18px", border: "1px solid #fecaca", cursor: "pointer" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#991b1b", textTransform: "uppercase" as const, letterSpacing: 0.5, marginBottom: 4 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#991b1b", textTransform: "uppercase" as const, letterSpacing: 0.5, marginBottom: 4 }}>
                         {isAuto ? "⚠ Auto Pay Paused / Failed" : "⚠ Outstanding Invoices"}
                       </div>
                       <div style={{ fontSize: 26, fontWeight: 800, color: "#dc2626" }}>{failed.length}</div>
                       <div style={{ fontSize: 12, color: "#991b1b" }}>
                         customers · {fmtUSD(grandTotal)} outstanding
                       </div>
-                      <div style={{ fontSize: 11, color: "#6366f1", marginTop: 6, fontWeight: 600 }}>
+                      <div style={{ fontSize: 13, color: "#6366f1", marginTop: 6, fontWeight: 600 }}>
                         {pmTabExpanded ? "▲ Collapse list" : "▼ Click to see customer list"}
                       </div>
                     </div>
@@ -2740,7 +2753,7 @@ export default function Dashboard() {
                             onMouseLeave={e => (e.currentTarget.style.background = rowBg)}>
                             <td style={S.td}>
                               <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{r.domain || "--"}</div>
-                              <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 1 }}>{r.customer_name}</div>
+                              <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 1 }}>{r.customer_name}</div>
                             </td>
                             <td style={S.td}><span style={acctStyle(r.account)}>{r.account}</span></td>
                             <td style={S.td}>{r.customer_status ? <span style={statusStyle(r.customer_status)}>{r.customer_status}</span> : <span style={{ color: "#cbd5e1", fontSize: 12 }}>--</span>}</td>
@@ -2752,13 +2765,13 @@ export default function Dashboard() {
                                     const failInv = invs.find((i: InvoiceRowWithUsd) => i.failure_code);
                                     const topReason = failInv?.decline_code || failInv?.failure_code;
                                     return <div>
-                                      <span style={{ background: "#fee2e2", color: "#dc2626", borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, border: "1px solid #fca5a5", whiteSpace: "nowrap" }}>⚠ Paused/Failed</span>
+                                      <span style={{ background: "#fee2e2", color: "#dc2626", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #fca5a5", whiteSpace: "nowrap" }}>⚠ Paused/Failed</span>
                                       {topReason && <div title={failInv?.failure_message ?? undefined} style={{ fontSize: 10, color: "#dc2626", marginTop: 3, cursor: "help" }}>{topReason.replace(/_/g, " ")}</div>}
                                     </div>;
                                   })()
                                 : r.collection_method === "charge_automatically"
-                                  ? <span style={{ background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, border: "1px solid #c4b5fd", whiteSpace: "nowrap" }}>🤖 Auto</span>
-                                  : <span style={{ background: "#fef9c3", color: "#92400e", borderRadius: 20, padding: "3px 10px", fontSize: 11, fontWeight: 700, border: "1px solid #fde68a", whiteSpace: "nowrap" }}>📧 Manual</span>}
+                                  ? <span style={{ background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #c4b5fd", whiteSpace: "nowrap" }}>🤖 Auto</span>
+                                  : <span style={{ background: "#fef9c3", color: "#92400e", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #fde68a", whiteSpace: "nowrap" }}>📧 Manual</span>}
                             </td>
                             <td style={{ ...S.td, color: "#10b981", fontWeight: 700 }}>{r.b0_30   > 0 ? fmtUSD(r.b0_30)   : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
                             <td style={{ ...S.td, color: "#f59e0b", fontWeight: 700 }}>{r.b31_60  > 0 ? fmtUSD(r.b31_60)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
@@ -2788,7 +2801,7 @@ export default function Dashboard() {
                             <tr key={inv.id} style={{ background: "#f5f3ff", borderLeft: "3px solid #818cf8" }}>
                               <td style={{ ...S.td, paddingLeft: 20, fontSize: 12 }} colSpan={2}>
                                 <span style={{ fontFamily: "monospace", color: "#6366f1", fontWeight: 700 }}>{inv.invoice_number}</span>
-                                {inv.description && <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{inv.description.slice(0, 60)}</div>}
+                                {inv.description && <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 2 }}>{inv.description.slice(0, 60)}</div>}
                               </td>
                               <td style={{ ...S.td, fontSize: 12 }}>
                                 <div style={{ color: "#475569" }}>
@@ -2803,13 +2816,13 @@ export default function Dashboard() {
                                 {inv.days_overdue > 0 ? `${inv.days_overdue}d overdue` : "Not due"}
                               </td>
                               <td style={S.td}>
-                                <span style={{ background: agingColor(inv.aging_bucket) + "22", color: agingColor(inv.aging_bucket), border: `1px solid ${agingColor(inv.aging_bucket)}55`, borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>
+                                <span style={{ background: agingColor(inv.aging_bucket) + "22", color: agingColor(inv.aging_bucket), border: `1px solid ${agingColor(inv.aging_bucket)}55`, borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>
                                   {agingMode === "invoice_date" ? inv.aging_bucket_from_invoice : inv.aging_bucket}
                                 </span>
                               </td>
                               <td style={{ ...S.td, fontWeight: 700, fontSize: 13, color: "#4338ca" }} colSpan={8}>
                                 {fmtUSD(inv.amount_usd)}
-                                {inv.currency !== "USD" && <span style={{ fontSize: 11, color: "#94a3b8", marginLeft: 6 }}>{inv.currency} {inv.amount_due.toLocaleString()}</span>}
+                                {inv.currency !== "USD" && <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 6 }}>{inv.currency} {inv.amount_due.toLocaleString()}</span>}
                                 {inv.failure_code && <span title={inv.failure_message ?? undefined} style={{ marginLeft: 10, background: "#fee2e2", color: "#dc2626", borderRadius: 10, padding: "2px 8px", fontSize: 10, fontWeight: 700, border: "1px solid #fca5a5", cursor: "help" }}>⚠ {(inv.decline_code || inv.failure_code).replace(/_/g, " ")}</span>}
                                 {inv.invoice_pdf && <a href={inv.invoice_pdf} target="_blank" rel="noreferrer" download style={{ marginLeft: 12, color: "#6366f1", fontSize: 12, fontWeight: 600 }}>⬇ Download PDF</a>}
                               </td>
@@ -2919,17 +2932,17 @@ export default function Dashboard() {
                     {rows.map(r => (
                       <tr key={r.invoiceId} style={{ background: "#fff" }}>
                         <td style={{ ...S.td, color: "#94a3b8", fontSize: 12 }}>{r.srNo}</td>
-                        <td style={S.td}><span style={{ background: r.entity === "India" ? "#eff6ff" : "#f0fdf4", color: r.entity === "India" ? "#2563eb" : "#16a34a", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.entity}</span></td>
+                        <td style={S.td}><span style={{ background: r.entity === "India" ? "#eff6ff" : "#f0fdf4", color: r.entity === "India" ? "#2563eb" : "#16a34a", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.entity}</span></td>
                         <td style={{ ...S.td, fontFamily: "monospace", fontSize: 12 }}>{r.number}</td>
                         <td style={S.td}>{r.billedMonth}</td>
                         <td style={S.td}>{r.monthAttributed}</td>
-                        <td style={S.td}><span style={{ background: r.revenueType === "YES" ? "#f0fdf4" : "#f8fafc", color: r.revenueType === "YES" ? "#16a34a" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.revenueType}</span></td>
-                        <td style={S.td}><span style={{ background: r.seoNonSeo === "SEO" ? "#fefce8" : "#f8fafc", color: r.seoNonSeo === "SEO" ? "#ca8a04" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.seoNonSeo}</span></td>
+                        <td style={S.td}><span style={{ background: r.revenueType === "YES" ? "#f0fdf4" : "#f8fafc", color: r.revenueType === "YES" ? "#16a34a" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.revenueType}</span></td>
+                        <td style={S.td}><span style={{ background: r.seoNonSeo === "SEO" ? "#fefce8" : "#f8fafc", color: r.seoNonSeo === "SEO" ? "#ca8a04" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.seoNonSeo}</span></td>
                         <td style={{ ...S.td, fontSize: 12, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.itemName}>{r.itemName}</td>
                         <td style={{ ...S.td, fontWeight: 700, textAlign: "right" }}>{r.amountDue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td style={S.td}>{r.currency}</td>
                         <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11 }}>{r.stripeCustomerId}</td>
-                        <td style={S.td}><span style={{ background: r.invoiceStatus === "paid" ? "#f0fdf4" : "#fef3c7", color: r.invoiceStatus === "paid" ? "#16a34a" : "#b45309", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.invoiceStatus}</span></td>
+                        <td style={S.td}><span style={{ background: r.invoiceStatus === "paid" ? "#f0fdf4" : "#fef3c7", color: r.invoiceStatus === "paid" ? "#16a34a" : "#b45309", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.invoiceStatus}</span></td>
                         <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11 }}>{r.invoiceId}</td>
                         <td style={S.td}>{r.customerName}</td>
                         <td style={{ ...S.td, fontSize: 12, color: "#64748b" }}>{r.customerEmail}</td>
@@ -3004,19 +3017,19 @@ export default function Dashboard() {
                         <td style={{ ...S.td, color: "#94a3b8", fontSize: 12 }}>{r.srNo}</td>
                         <td style={{ ...S.td, fontFamily: "monospace", fontSize: 12 }}>{r.creditNoteNumber}</td>
                         <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11 }}>{r.stripeCustomerId}</td>
-                        <td style={S.td}><span style={{ background: r.type === "post_payment" ? "#fef3c7" : "#f0fdf4", color: r.type === "post_payment" ? "#b45309" : "#16a34a", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.type}</span></td>
+                        <td style={S.td}><span style={{ background: r.type === "post_payment" ? "#fef3c7" : "#f0fdf4", color: r.type === "post_payment" ? "#b45309" : "#16a34a", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.type}</span></td>
                         <td style={{ ...S.td, fontSize: 12, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.itemName}>{r.itemName}</td>
                         <td style={{ ...S.td, fontWeight: 700, textAlign: "right", color: "#ef4444" }}>{r.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                        <td style={S.td}><span style={{ background: r.cnStatus === "issued" ? "#f0fdf4" : "#fef2f2", color: r.cnStatus === "issued" ? "#16a34a" : "#ef4444", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.cnStatus}</span></td>
+                        <td style={S.td}><span style={{ background: r.cnStatus === "issued" ? "#f0fdf4" : "#fef2f2", color: r.cnStatus === "issued" ? "#16a34a" : "#ef4444", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.cnStatus}</span></td>
                         <td style={S.td}>{r.currency}</td>
                         <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11 }}>{r.invoiceId}</td>
                         <td style={{ ...S.td, fontSize: 12 }}>{r.createdDate}</td>
                         <td style={{ ...S.td, fontSize: 12 }}>{r.effectiveDate}</td>
                         <td style={S.td}>{r.effectiveMonthLabel}</td>
-                        <td style={S.td}><span style={{ background: r.entity === "India" ? "#eff6ff" : "#f0fdf4", color: r.entity === "India" ? "#2563eb" : "#16a34a", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.entity}</span></td>
+                        <td style={S.td}><span style={{ background: r.entity === "India" ? "#eff6ff" : "#f0fdf4", color: r.entity === "India" ? "#2563eb" : "#16a34a", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.entity}</span></td>
                         <td style={{ ...S.td, fontSize: 12, color: "#64748b" }}>{r.customerEmail}</td>
-                        <td style={S.td}><span style={{ background: r.revenueType === "YES" ? "#f0fdf4" : "#f8fafc", color: r.revenueType === "YES" ? "#16a34a" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.revenueType}</span></td>
-                        <td style={S.td}><span style={{ background: r.seoNonSeo === "SEO" ? "#fefce8" : "#f8fafc", color: r.seoNonSeo === "SEO" ? "#ca8a04" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 11, fontWeight: 700 }}>{r.seoNonSeo}</span></td>
+                        <td style={S.td}><span style={{ background: r.revenueType === "YES" ? "#f0fdf4" : "#f8fafc", color: r.revenueType === "YES" ? "#16a34a" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.revenueType}</span></td>
+                        <td style={S.td}><span style={{ background: r.seoNonSeo === "SEO" ? "#fefce8" : "#f8fafc", color: r.seoNonSeo === "SEO" ? "#ca8a04" : "#64748b", borderRadius: 20, padding: "2px 8px", fontSize: 13, fontWeight: 700 }}>{r.seoNonSeo}</span></td>
                         <td style={{ ...S.td, textAlign: "right", fontSize: 12 }}>{r.invoiceAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td style={S.td}>{r.attributedMonth}</td>
                         <td style={S.td}>{r.customerName}</td>
@@ -3047,14 +3060,14 @@ const S: Record<string, React.CSSProperties> = {
   tabActive:   { background: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#fff", boxShadow: "0 2px 8px rgba(99,102,241,0.3)" },
   statsRow:    { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(185px,1fr))", gap: 12, marginBottom: 20 },
   card:        { background: "#fff", borderRadius: 12, padding: "18px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" },
-  cardLabel:   { fontSize: 11, color: "#64748b", marginBottom: 4, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.6 },
+  cardLabel:   { fontSize: 13, color: "#64748b", marginBottom: 4, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.6 },
   cardVal:     { fontSize: 24, fontWeight: 800, marginBottom: 2 },
   cardSub:     { fontSize: 12, color: "#94a3b8" },
-  sectionLabel:{ fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 10, letterSpacing: 0.8, textTransform: "uppercase" as const },
+  sectionLabel:{ fontSize: 13, fontWeight: 700, color: "#64748b", marginBottom: 10, letterSpacing: 0.8, textTransform: "uppercase" as const },
   searchInput: { border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 14px", fontSize: 14, width: 320, outline: "none", background: "#fff" },
   tableWrap:   { background: "#fff", borderRadius: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", overflow: "auto", marginBottom: 20, maxHeight: "calc(100vh - 440px)", minHeight: 220 },
   table:       { width: "100%", borderCollapse: "collapse", fontSize: 14 },
-  th:          { textAlign: "left" as const, padding: "13px 14px", fontWeight: 700, fontSize: 11, borderBottom: "2px solid #0f172a", whiteSpace: "nowrap" as const, background: "#1e293b", color: "#94a3b8", textTransform: "uppercase" as const, letterSpacing: 0.5, position: "sticky" as const, top: 0, zIndex: 10 },
+  th:          { textAlign: "left" as const, padding: "13px 14px", fontWeight: 700, fontSize: 13, borderBottom: "2px solid #0f172a", whiteSpace: "nowrap" as const, background: "#1e293b", color: "#94a3b8", textTransform: "uppercase" as const, letterSpacing: 0.5, position: "sticky" as const, top: 0, zIndex: 10 },
   td:          { padding: "11px 14px", borderBottom: "1px solid #f1f5f9", verticalAlign: "middle" },
   center:      { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100vh", gap: 8, background: "#f8fafc" },
   spin:        { width: 40, height: 40, border: "4px solid #e2e8f0", borderTop: "4px solid #6366f1", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
