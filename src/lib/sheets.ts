@@ -1,9 +1,9 @@
-import { google } from "googleapis";
+himport { google } from "googleapis";
 import type { InvoiceRow, CustomerDSO } from "./stripe";
 
 const INR_PER_USD = 95;
 const EUR_PER_USD = 1.17;
-
+h
 function toUsd(amount: number, currency: string): number {
   const c = (currency ?? "").toUpperCase();
   if (c === "INR") return amount / INR_PER_USD;
@@ -243,8 +243,13 @@ export async function exportToSheets(invoices: InvoiceRow[], dso: CustomerDSO[])
   const tot = rows.reduce((a,r) => ({ b0_30:a.b0_30+r.b0_30, b31_60:a.b31_60+r.b31_60, b61_90:a.b61_90+r.b61_90, b90plus:a.b90plus+r.b90plus, total:a.total+r.total }), {b0_30:0,b31_60:0,b61_90:0,b90plus:0,total:0});
   const totalsRow = ["TOTAL","","","","","","",fmt(tot.b0_30),fmt(tot.b31_60),fmt(tot.b61_90),fmt(tot.b90plus),fmt(tot.total),"",""];
   const timestamp = new Date().toISOString().replace("T"," ").slice(0,19);
-  const allValues = [[`Last updated: ${timestamp}`, ...Array(headers.length-1).fill("")], headers, ...dataRows, totalsRow];
-
+  const allValues = [
+    [`Last updated: ${timestamp}`, ...Array(headers.length-1).fill("")],
+    Array(headers.length).fill(""),
+    headers,
+    ...dataRows,
+    totalsRow,
+];
   await sheets.spreadsheets.values.clear({ spreadsheetId: sheetId, range: TAB });
   await sheets.spreadsheets.values.update({ spreadsheetId: sheetId, range: `${TAB}!A1`, valueInputOption: "USER_ENTERED", requestBody: { values: allValues } });
   return { url: `https://docs.google.com/spreadsheets/d/${sheetId}` };
