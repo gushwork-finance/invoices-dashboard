@@ -122,9 +122,9 @@ const BUCKETS: AgingBucket[] = ["0-30", "31-60", "61-90", "90-180", "180+"];
 
 function statusStyle(s: string): React.CSSProperties {
   const base: React.CSSProperties = { borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, display: "inline-block" };
-  if (s === "Active")   return { ...base, color: "#065f46", background: "#d1fae5", border: "1px solid #6ee7b7" };
-  if (s === "Inactive") return { ...base, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d" };
-  if (s === "Churned")  return { ...base, color: "#7f1d1d", background: "#fee2e2", border: "1px solid #fca5a5" };
+  if (s === "Active")   return { ...base, color: "#166534", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 6, fontSize: 12, fontWeight: 600 };
+  if (s === "Inactive") return { ...base, color: "#64748b", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, fontSize: 12, fontWeight: 600 };
+  if (s === "Churned")  return { ...base, color: "#991b1b", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 6, fontSize: 12, fontWeight: 600 };
   return { ...base, color: "#374151", background: "#f3f4f6", border: "1px solid #d1d5db" };
 }
 
@@ -140,22 +140,20 @@ function bizColor(text: string): [string, string, string] {
   const idx = text.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % BIZ_PALETTE.length;
   return BIZ_PALETTE[idx];
 }
-const acctStyle = (a: string): React.CSSProperties =>
-  a === "India"
-    ? { background: "#eef2ff", color: "#4338ca", padding: "3px 10px", borderRadius: 20, fontSize: 13, fontWeight: 700, border: "1px solid #c7d2fe" }
-    : { background: "#ecfdf5", color: "#047857", padding: "3px 10px", borderRadius: 20, fontSize: 13, fontWeight: 700, border: "1px solid #6ee7b7" };
+const acctStyle = (_a: string): React.CSSProperties =>
+  ({ background: "#f8fafc", color: "#475569", padding: "2px 8px", borderRadius: 4, fontSize: 12, fontWeight: 600, border: "1px solid #e2e8f0" });
 
 function dsoColor(d: number) {
-  if (d > 90) return "#ef4444";
-  if (d > 60) return "#f97316";
-  if (d > 30) return "#f59e0b";
-  return "#10b981";
+  if (d > 90) return "#b91c1c";
+  if (d > 60) return "#92400e";
+  if (d > 30) return "#78350f";
+  return "#166534";
 }
 function dsoBg(d: number) {
-  if (d > 90) return "#fee2e2";
-  if (d > 60) return "#ffedd5";
-  if (d > 30) return "#fef9c3";
-  return "#d1fae5";
+  if (d > 90) return "#fef2f2";
+  if (d > 60) return "#fefce8";
+  if (d > 30) return "#fefce8";
+  return "#f0fdf4";
 }
 
 function invoiceStatusStyle(s: string): React.CSSProperties {
@@ -1520,10 +1518,10 @@ export default function Dashboard() {
 
   // ── Sub-components ────────────────────────────────────────────────────────
   const sel: React.CSSProperties = { fontSize: 13, border: "1px solid #e2e8f0", borderRadius: 6, padding: "4px 6px", background: "#fff", cursor: "pointer", width: "100%", color: "#374151" };
-  const FTh = ({ children }: { children?: React.ReactNode }) =>
-    <th style={{ padding: "4px 14px 8px", borderBottom: "2px solid #0f172a", background: "#253347", position: "sticky" as const, top: 46, zIndex: 9 }}>{children}</th>;
-  const Th = ({ label, col, color }: { label: string; col: keyof CustRow; color?: string }) => (
-    <th onClick={() => toggleSort(col)} style={{ ...S.th, color: color ?? "#475569", cursor: "pointer", userSelect: "none" }}>
+  const FTh = ({ children, sticky }: { children?: React.ReactNode; sticky?: boolean }) =>
+    <th style={{ padding: "4px 14px 8px", borderBottom: "2px solid #0f172a", background: "#253347", position: "sticky" as const, top: 46, zIndex: sticky ? 25 : 9, ...(sticky ? { left: 0 } : {}) }}>{children}</th>;
+  const Th = ({ label, col, color, sticky }: { label: string; col: keyof CustRow; color?: string; sticky?: boolean }) => (
+    <th onClick={() => toggleSort(col)} style={{ ...S.th, color: color ?? "#475569", cursor: "pointer", userSelect: "none", ...(sticky ? { position: "sticky" as const, left: 0, zIndex: 20, background: "#1e293b" } : {}) }}>
       {label}{sortCol === col ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
     </th>
   );
@@ -2011,17 +2009,20 @@ export default function Dashboard() {
                       );
                     })}
                   </tbody>
-                {/* Pagination */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderTop: "1px solid #e2e8f0", background: "#f8fafc" }}>
-                  <span style={{ fontSize: 13, color: "#64748b" }}>
-                    Showing {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, displayRows.length)} of {displayRows.length}
-                  </span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0} style={{ padding: "6px 14px", borderRadius: 6, border: "1px solid #cbd5e1", background: currentPage === 0 ? "#f1f5f9" : "#fff", color: currentPage === 0 ? "#94a3b8" : "#334155", cursor: currentPage === 0 ? "not-allowed" : "pointer", fontSize: 13 }}>← Prev</button>
-                    <button onClick={() => setCurrentPage(p => Math.min(Math.ceil(displayRows.length / PAGE_SIZE) - 1, p + 1))} disabled={(currentPage + 1) * PAGE_SIZE >= displayRows.length} style={{ padding: "6px 14px", borderRadius: 6, border: "1px solid #cbd5e1", background: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "#f1f5f9" : "#fff", color: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "#94a3b8" : "#334155", cursor: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "not-allowed" : "pointer", fontSize: 13 }}>Next →</button>
-                  </div>
+              </table>
+              {/* Pagination */}
+              {displayRows.length > PAGE_SIZE && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px", borderTop: "1px solid #e2e8f0", background: "#f8fafc", borderBottomLeftRadius: 12, borderBottomRightRadius: 12 }}>
+                <span style={{ fontSize: 13, color: "#64748b" }}>
+                  Showing {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, displayRows.length)} of {displayRows.length} customers
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0} style={{ padding: "6px 16px", borderRadius: 6, border: "1px solid #cbd5e1", background: currentPage === 0 ? "#f1f5f9" : "#1e293b", color: currentPage === 0 ? "#94a3b8" : "#fff", cursor: currentPage === 0 ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600 }}>← Prev</button>
+                  <span style={{ fontSize: 13, color: "#334155", fontWeight: 600 }}>Page {currentPage + 1} / {Math.ceil(displayRows.length / PAGE_SIZE)}</span>
+                  <button onClick={() => setCurrentPage(p => Math.min(Math.ceil(displayRows.length / PAGE_SIZE) - 1, p + 1))} disabled={(currentPage + 1) * PAGE_SIZE >= displayRows.length} style={{ padding: "6px 16px", borderRadius: 6, border: "1px solid #cbd5e1", background: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "#f1f5f9" : "#1e293b", color: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "#94a3b8" : "#fff", cursor: (currentPage + 1) * PAGE_SIZE >= displayRows.length ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600 }}>Next →</button>
                 </div>
-                </table>
+              </div>
+              )}
               </div>
               <div style={{ textAlign: "center", padding: "12px 0", color: "#94a3b8", fontSize: 12 }}>
                 Showing customers with invoices in last 18 months · Excludes churned with no activity in 3 months
@@ -2662,7 +2663,7 @@ export default function Dashboard() {
             <table style={S.table}>
               <thead>
                 <tr>
-                  <Th label="Domain"       col="domain" />
+                  <Th label="Domain"       col="domain" sticky />
                   <Th label="Account"      col="account" />
                   <Th label="Status"       col="customer_status" />
                   <Th label="Business"     col="business" />
@@ -2677,7 +2678,7 @@ export default function Dashboard() {
                   <Th label="DSO"          col="dso_days" color="#6366f1" />
                 </tr>
                 <tr style={{ background: "#f8fafc" }}>
-                  <FTh><input style={{ ...sel, padding: "4px 8px" }} placeholder="Domain..." value={search} onChange={e => setSearch(e.target.value)} /></FTh>
+                  <FTh sticky><input style={{ ...sel, padding: "4px 8px" }} placeholder="Domain..." value={search} onChange={e => setSearch(e.target.value)} /></FTh>
                   <FTh><select style={sel} value={acctF} onChange={e => setAcctF(e.target.value)}><option value="All">All</option><option value="India">India</option><option value="US">US</option></select></FTh>
                   <FTh>
                     <select style={sel} value={statF} onChange={e => setStatF(e.target.value)}>
@@ -2738,7 +2739,7 @@ export default function Dashboard() {
                       <div style={{ fontWeight: 600, marginBottom: 4 }}>No customers match your filters</div>
                       <button onClick={resetFilters} style={{ color: "#6366f1", background: "none", border: "none", cursor: "pointer", textDecoration: "underline", fontSize: 13 }}>Clear all filters</button>
                     </td></tr>
-                  : displayRows
+                  : paginatedRows
                       .filter(r => (activeTab === "autopay" || activeTab === "manual") ? r.total > 0 : true)
                       .map((r, i) => {
                       const isExp = expanded.has(r.key);
@@ -2751,7 +2752,7 @@ export default function Dashboard() {
                             style={{ background: rowBg, transition: "background 0.15s" }}
                             onMouseEnter={e => (e.currentTarget.style.background = "#f0f4ff")}
                             onMouseLeave={e => (e.currentTarget.style.background = rowBg)}>
-                            <td style={S.td}>
+                            <td style={{ ...S.td, position: "sticky", left: 0, zIndex: 2, background: "inherit", boxShadow: "2px 0 4px rgba(0,0,0,0.06)" }}>
                               <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{r.domain || "--"}</div>
                               <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 1 }}>{r.customer_name}</div>
                             </td>
@@ -2765,20 +2766,20 @@ export default function Dashboard() {
                                     const failInv = invs.find((i: InvoiceRowWithUsd) => i.failure_code);
                                     const topReason = failInv?.decline_code || failInv?.failure_code;
                                     return <div>
-                                      <span style={{ background: "#fee2e2", color: "#dc2626", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #fca5a5", whiteSpace: "nowrap" }}>⚠ Paused/Failed</span>
-                                      {topReason && <div title={failInv?.failure_message ?? undefined} style={{ fontSize: 10, color: "#dc2626", marginTop: 3, cursor: "help" }}>{topReason.replace(/_/g, " ")}</div>}
+                                      <span style={{ background: "#fef2f2", color: "#991b1b", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #fecaca", whiteSpace: "nowrap" }}>⚠ Paused/Failed</span>
+                                      {topReason && <div title={failInv?.failure_message ?? undefined} style={{ fontSize: 10, color: "#991b1b", marginTop: 3, cursor: "help" }}>{topReason.replace(/_/g, " ")}</div>}
                                     </div>;
                                   })()
                                 : r.collection_method === "charge_automatically"
-                                  ? <span style={{ background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #c4b5fd", whiteSpace: "nowrap" }}>🤖 Auto</span>
-                                  : <span style={{ background: "#fef9c3", color: "#92400e", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #fde68a", whiteSpace: "nowrap" }}>📧 Manual</span>}
+                                  ? <span style={{ background: "#f0f9ff", color: "#0369a1", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #bae6fd", whiteSpace: "nowrap" }}>Auto</span>
+                                  : <span style={{ background: "#f8fafc", color: "#475569", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #cbd5e1", whiteSpace: "nowrap" }}>Manual</span>}
                             </td>
-                            <td style={{ ...S.td, color: "#10b981", fontWeight: 700 }}>{r.b0_30   > 0 ? fmtUSD(r.b0_30)   : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#f59e0b", fontWeight: 700 }}>{r.b31_60  > 0 ? fmtUSD(r.b31_60)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#f97316", fontWeight: 700 }}>{r.b61_90  > 0 ? fmtUSD(r.b61_90)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#ef4444", fontWeight: 700 }}>{r.b90_180 > 0 ? fmtUSD(r.b90_180) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#7c3aed", fontWeight: 700 }}>{r.b180plus > 0 ? fmtUSD(r.b180plus) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, fontWeight: 800, color: "#4338ca", cursor: "pointer", userSelect: "none" }} onClick={() => toggleExpand(r.key)}>
+                            <td style={{ ...S.td, color: "#334155", fontWeight: 700 }}>{r.b0_30   > 0 ? fmtUSD(r.b0_30)   : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#b45309", fontWeight: 700 }}>{r.b31_60  > 0 ? fmtUSD(r.b31_60)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#c2410c", fontWeight: 700 }}>{r.b61_90  > 0 ? fmtUSD(r.b61_90)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#b91c1c", fontWeight: 700 }}>{r.b90_180 > 0 ? fmtUSD(r.b90_180) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#7f1d1d", fontWeight: 700 }}>{r.b180plus > 0 ? fmtUSD(r.b180plus) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, fontWeight: 800, color: "#1e293b", cursor: "pointer", userSelect: "none" }} onClick={() => toggleExpand(r.key)}>
                               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 {fmtUSD(r.total)}
                                 <span style={{ fontSize: 10, background: "#ede9fe", color: "#6366f1", borderRadius: 10, padding: "1px 6px", fontWeight: 700 }}>{isExp ? "▲" : "▼"} {r.invoice_count}</span>
