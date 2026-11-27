@@ -42,6 +42,17 @@ interface PlanChangesApiResponse {
   subscriptions_found?: number;
 }
 
+// ── Collection sequence log ───────────────────────────────────────────────────
+interface CollectionEntry {
+  id: string;
+  date: string;
+  seqLabel: string;
+  reason: string;
+  solution: string;
+  notes: string;
+  status: "sent" | "responded" | "escalated" | "resolved";
+}
+
 // ── API interfaces ─────────────────────────────────────────────────────────────
 interface InvoiceRowWithUsd extends InvoiceRow { amount_usd: number; }
 interface CustomerDSOWithUsd {
@@ -156,6 +167,206 @@ function invoiceStatusStyle(s: string): React.CSSProperties {
   return { ...base, color: "#374151", background: "#f3f4f6", border: "1px solid #d1d5db" };
 }
 
+// ── Collection sequence constants ─────────────────────────────────────────────
+const COL_REASONS = [
+  "Customer Dispute / Invoice Incorrect",
+  "Cash Flow Issues",
+  "Awaiting Internal Approval",
+  "Banking / Payment System Issues",
+  "Customer Unresponsive / No Reply",
+  "Contract / Terms Negotiation",
+  "Service Delivery Issue",
+  "Partial Payment Arranged",
+  "Customer Requested Extension",
+  "Other / See Notes",
+];
+const COL_SOLUTIONS = [
+  "Sent Payment Link",
+  "Offered EMI / Payment Plan",
+  "Extended Net Terms",
+  "Sent Revised Invoice / Credit Note",
+  "Escalated to CSM",
+  "Escalated to Finance Head",
+  "Escalated to Legal",
+  "Scheduled Payment Call",
+  "Partial Payment Accepted",
+  "Suspended Service Warning",
+  "Other / See Notes",
+];
+const COL_SEQ_LABELS = [
+  "Email 1 — Initial Reminder",
+  "Email 2 — Follow-up",
+  "Email 3 — Firm Reminder",
+  "Email 4 — Final Notice",
+  "Phone Call",
+  "Escalation — CSM",
+  "Escalation — Management",
+  "Legal Notice",
+  "Custom",
+];
+const COL_STATUSES: { key: CollectionEntry["status"]; label: string; color: string }[] = [
+  { key: "sent",      label: "Sent",      color: "#0ea5e9" },
+  { key: "responded", label: "Responded", color: "#f59e0b" },
+  { key: "escalated", label: "Escalated", color: "#ef4444" },
+  { key: "resolved",  label: "Resolved",  color: "#10b981" },
+];
+
+function CollectionLog({ custKey, domain }: { custKey: string; domain: string }) {
+  const storageKey = `col_log_${custKey}`;
+  const [entries, setEntries] = useState<CollectionEntry[]>(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey) ?? "[]"); } catch { return []; }
+  });
+  const nextSeqIdx = Math.min(entries.length, COL_SEQ_LABELS.length - 1);
+  const [seqLabel,  setSeqLabel]  = useState(() => COL_SEQ_LABELS[nextSeqIdx]);
+  const [reason,    setReason]    = useState("");
+  const [solution,  setSolution]  = useState("");
+  const [notes,     setNotes]     = useState("");
+  const [status,    setStatus]    = useState<CollectionEntry["status"]>("sent");
+
+  function addEntry() {
+    if (!reason && !solution && !notes) return;
+    const entry: CollectionEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      date: new Date().toISOString().split("T")[0],
+      seqLabel,
+      reason:   reason   || "—",
+      solution: solution || "—",
+      notes,
+      status,
+    };
+    const updated = [...entries, entry];
+    setEntries(updated);
+    try { localStorage.setItem(storageKey, JSON.stringify(updated)); } catch {}
+    const nextIdx = Math.min(updated.length, COL_SEQ_LABELS.length - 1);
+    setSeqLabel(COL_SEQ_LABELS[nextIdx]);
+    setReason(""); setSolution(""); setNotes(""); setStatus("sent");
+  }
+
+  function removeEntry(id: string) {
+    const updated = entries.filter(e => e.id !== id);
+    setEntries(updated);
+    try { localStorage.setItem(storageKey, JSON.stringify(updated)); } catch {}
+  }
+
+  const statusMeta = (s: CollectionEntry["status"]) =>
+    COL_STATUSES.find(x => x.key === s) ?? COL_STATUSES[0];
+
+  return (
+    <div style={{ fontFamily: "inherit" }}>
+      <div style={{ fontSize: 13, fontWeight: 800, color: "#4338ca", marginBottom: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        📬 Collection Sequence
+        <span style={{ fontWeight: 600, color: "#64748b" }}>{domain}</span>
+        <span style={{ fontSize: 11, background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "2px 8px", fontWeight: 700 }}>
+          {entries.length} {entries.length === 1 ? "touchpoint" : "touchpoints"}
+        </span>
+      </div>
+
+      {/* Timeline */}
+      {entries.length === 0 && (
+        <div style={{ color: "#94a3b8", fontSize: 12, marginBottom: 12 }}>
+          No collection touchpoints logged yet. Add the first one below.
+        </div>
+      )}
+      {entries.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+          {entries.map((e, idx) => {
+            const sm = statusMeta(e.status);
+            return (
+              <div key={e.id} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#ede9fe", color: "#6366f1", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{idx + 1}</div>
+                  {idx < entries.length - 1 && <div style={{ width: 2, height: 20, background: "#e2e8f0" }} />}
+                </div>
+                <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", flex: 1, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: "#4338ca" }}>{e.seqLabel}</span>
+                    <span style={{ fontSize: 10, color: "#94a3b8" }}>{fmtDate(e.date)}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: sm.color, background: sm.color + "18", borderRadius: 10, padding: "1px 7px", border: `1px solid ${sm.color}44` }}>
+                      {sm.label}
+                    </span>
+                    <button onClick={() => removeEntry(e.id)}
+                      style={{ marginLeft: "auto", fontSize: 10, background: "none", border: "none", color: "#ef4444", cursor: "pointer", padding: "2px 4px" }}
+                      title="Delete">✕</button>
+                  </div>
+                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap", fontSize: 12 }}>
+                    {e.reason !== "—" && (
+                      <div>
+                        <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5 }}>Reason</div>
+                        <div style={{ color: "#ef4444", fontWeight: 600, marginTop: 2 }}>{e.reason}</div>
+                      </div>
+                    )}
+                    {e.solution !== "—" && (
+                      <div>
+                        <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5 }}>Solution</div>
+                        <div style={{ color: "#059669", fontWeight: 600, marginTop: 2 }}>{e.solution}</div>
+                      </div>
+                    )}
+                    {e.notes && (
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5 }}>Notes</div>
+                        <div style={{ color: "#475569", marginTop: 2 }}>{e.notes}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add new entry form */}
+      <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "14px 16px" }}>
+        <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.5, marginBottom: 10 }}>+ Add Touchpoint</div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 190 }}>
+            <label style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>Sequence Step</label>
+            <select value={seqLabel} onChange={e => setSeqLabel(e.target.value)}
+              style={{ fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 7, padding: "6px 8px", background: "#fff", color: "#0f172a" }}>
+              {COL_SEQ_LABELS.map(l => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 230 }}>
+            <label style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>Reason for Non-Payment</label>
+            <select value={reason} onChange={e => setReason(e.target.value)}
+              style={{ fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 7, padding: "6px 8px", background: "#fff", color: reason ? "#0f172a" : "#94a3b8" }}>
+              <option value="">Select reason...</option>
+              {COL_REASONS.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 230 }}>
+            <label style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>Solution Proposed</label>
+            <select value={solution} onChange={e => setSolution(e.target.value)}
+              style={{ fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 7, padding: "6px 8px", background: "#fff", color: solution ? "#0f172a" : "#94a3b8" }}>
+              <option value="">Select solution...</option>
+              {COL_SOLUTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 120 }}>
+            <label style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>Status</label>
+            <select value={status} onChange={e => setStatus(e.target.value as CollectionEntry["status"])}
+              style={{ fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 7, padding: "6px 8px", background: "#fff", color: "#0f172a" }}>
+              {COL_STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 160 }}>
+            <label style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>Notes (optional)</label>
+            <input value={notes} onChange={e => setNotes(e.target.value)}
+              placeholder="e.g. Customer promised to pay by Dec 5th..."
+              onKeyDown={e => { if (e.key === "Enter") addEntry(); }}
+              style={{ fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 7, padding: "6px 10px", background: "#fff", color: "#0f172a", outline: "none" }}
+            />
+          </div>
+          <button onClick={addEntry}
+            style={{ fontSize: 12, background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontWeight: 700, whiteSpace: "nowrap" as const, flexShrink: 0 }}>
+            + Log
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [data, setData]               = useState<ApiResponse | null>(null);
@@ -167,6 +378,7 @@ export default function Dashboard() {
   const [sending, setSending]         = useState(false);
   const [msg, setMsg]                 = useState<string | null>(null);
   const [expanded, setExpanded]       = useState<Set<string>>(new Set());
+  const [colLogOpen, setColLogOpen]   = useState<Set<string>>(new Set());
   const [sortCol, setSortCol]         = useState<keyof CustRow>("total");
   const [sortDir, setSortDir]         = useState<"asc" | "desc">("desc");
   const [activeTab, setActiveTab]     = useState<"all" | "active" | "inactive" | "autopay" | "manual" | "ledger" | "planChanges" | "invoiceDump" | "creditNotes">("all");
@@ -1279,6 +1491,14 @@ export default function Dashboard() {
   const hasActiveFilters = !!(search || acctF !== "All" || statF !== "All" || bizF !== "All" || csF !== "All"
     || pmF !== "All" || b0_30F !== "All" || b31_60F !== "All" || b61_90F !== "All" || b90_180F !== "All"
     || b180plusF !== "All" || dsoF !== "All" || totalF !== "All");
+
+  function toggleColLog(custKey: string) {
+    setColLogOpen(prev => {
+      const n = new Set(prev);
+      if (n.has(custKey)) n.delete(custKey); else n.add(custKey);
+      return n;
+    });
+  }
 
   async function doExport() {
     setExp(true); setMsg(null);
@@ -2578,9 +2798,16 @@ export default function Dashboard() {
                               </div>
                             </td>
                             <td style={S.td}>
-                              {r.dso_days > 0
-                                ? <span style={{ background: dsoBg(r.dso_days), color: dsoColor(r.dso_days), borderRadius: 20, padding: "3px 10px", fontSize: 12, fontWeight: 700, border: `1px solid ${dsoColor(r.dso_days)}44`, whiteSpace: "nowrap" }}>{r.dso_days}d</span>
-                                : <span style={{ color: "#cbd5e1", fontSize: 12 }}>--</span>}
+                              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                                {r.dso_days > 0
+                                  ? <span style={{ background: dsoBg(r.dso_days), color: dsoColor(r.dso_days), borderRadius: 20, padding: "3px 10px", fontSize: 12, fontWeight: 700, border: `1px solid ${dsoColor(r.dso_days)}44`, whiteSpace: "nowrap" }}>{r.dso_days}d</span>
+                                  : <span style={{ color: "#cbd5e1", fontSize: 12 }}>--</span>}
+                                <button
+                                  onClick={e => { e.stopPropagation(); toggleColLog(r.key); }}
+                                  style={{ fontSize: 10, background: colLogOpen.has(r.key) ? "rgba(99,102,241,0.14)" : "transparent", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 6, padding: "2px 7px", cursor: "pointer", fontWeight: 700, whiteSpace: "nowrap" as const }}>
+                                  {colLogOpen.has(r.key) ? "📋 Close" : "📋 Log"}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                           {isExp && invs.map(inv => (
@@ -2614,6 +2841,13 @@ export default function Dashboard() {
                               </td>
                             </tr>
                           ))}
+                          {colLogOpen.has(r.key) && (
+                            <tr style={{ background: "#f5f3ff" }}>
+                              <td colSpan={13} style={{ padding: "16px 20px 20px", borderLeft: "3px solid #6366f1", borderBottom: "2px solid #c7d2fe" }}>
+                                <CollectionLog custKey={r.key} domain={r.domain || r.customer_name} />
+                              </td>
+                            </tr>
+                          )}
                         </>
                       );
                     })}
