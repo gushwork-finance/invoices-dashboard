@@ -1603,8 +1603,8 @@ export default function Dashboard() {
             { key: "ledger", label: "All Customers",  icon: "📋" },
           ] as const).map(({ key, label, icon }) => (
             <button key={key} onClick={() => { setActiveTab(key); setBizF("All"); setPmTabExpanded(false); }}
-              style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
-              <span style={{ fontSize: 15 }}>{icon}</span>{label}
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+              <span style={{ fontSize: 16 }}>{icon}</span>{label}
             </button>
           ))}
           {isAdmin && (
@@ -1620,8 +1620,8 @@ export default function Dashboard() {
                 { key: "creditNotes", label: "Credit Notes", icon: "📝" },
               ] as const).map(({ key, label, icon }) => (
                 <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
-                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
-                  <span style={{ fontSize: 15 }}>{icon}</span>{label}
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+                  <span style={{ fontSize: 16 }}>{icon}</span>{label}
                 </button>
               ))}
             </>
@@ -1669,24 +1669,42 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* KPI tiles — AR tabs only */}
+        {/* KPI tiles + Business Breakdown — AR tabs only */}
         {["all","active","inactive","autopay","manual"].includes(activeTab) && (
-          <div style={{ padding: "16px 24px 0", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(175px,1fr))", gap: 14 }}>
-            {[
-              { label: "Total O/S",  val: fmtUSD(grandTotal),                                                     sub: `${displayRows.length} customers`, color: "#6366f1", icon: "💰" },
-              { label: "Avg DSO",    val: `${aggregateDSO}d`,                                                      sub: "days outstanding",                color: "#0ea5e9", icon: "📅" },
-              { label: "Past Due",   val: pastDueCnt.toString(),                                                   sub: "invoices overdue",                color: "#f43f5e", icon: "⚠️" },
-              { label: "90+ Days",   val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                  sub: "critical aging",                  color: "#ef4444", icon: "🔴" },
-              { label: "0–30 Days",  val: fmtUSD(agingTot["0-30"]||0),                                            sub: "current",                         color: "#22c55e", icon: "✅" },
-            ].map(({ label, val, sub, color, icon }) => (
-              <div key={label} style={{ background: `linear-gradient(135deg, ${color}18 0%, #fff 65%)`, borderRadius: 14, padding: "18px 20px", boxShadow: `0 4px 16px ${color}22, 0 1px 4px rgba(0,0,0,0.06)`, border: `1.5px solid ${color}30`, position: "relative", overflow: "hidden" }}>
-                <div style={{ position: "absolute", right: -10, top: -10, width: 60, height: 60, borderRadius: "50%", background: color, opacity: 0.1 }} />
-                <div style={{ position: "absolute", right: 14, bottom: 12, fontSize: 22, opacity: 0.12 }}>{icon}</div>
-                <div style={{ fontSize: 10, color: color, fontWeight: 800, textTransform: "uppercase" as const, letterSpacing: 0.8, marginBottom: 8 }}>{label}</div>
-                <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginBottom: 3, letterSpacing: -0.5 }}>{val}</div>
-                <div style={{ fontSize: 11, color: "#64748b", fontWeight: 500 }}>{sub}</div>
+          <div style={{ padding: "16px 24px 0" }}>
+            {/* KPI tiles row */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))", gap: 12, marginBottom: 12 }}>
+              {[
+                { label: "Total O/S",  val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#4f46e5" },
+                { label: "Avg DSO",    val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#0369a1" },
+                { label: "Past Due",   val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#dc2626" },
+                { label: "90+ Days",   val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                 sub: "critical aging",                  color: "#b91c1c" },
+                { label: "0–30 Days",  val: fmtUSD(agingTot["0-30"]||0),                                           sub: "current",                         color: "#15803d" },
+              ].map(({ label, val, sub, color }) => (
+                <div key={label} style={{ background: "#fff", borderRadius: 10, padding: "16px 18px", boxShadow: "0 1px 3px rgba(0,0,0,0.07)", borderTop: `3px solid ${color}` }}>
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.8, marginBottom: 6 }}>{label}</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: color, marginBottom: 2, letterSpacing: -0.5 }}>{val}</div>
+                  <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 500 }}>{sub}</div>
+                </div>
+              ))}
+            </div>
+            {/* Business type breakdown — compact inline strip */}
+            {activeTab === "all" && bizStats.length > 0 && (
+              <div style={{ background: "#fff", borderRadius: 10, padding: "12px 18px", boxShadow: "0 1px 3px rgba(0,0,0,0.07)", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" as const }}>By Type</div>
+                {bizStats.map(({ biz, total, count, dso }) => {
+                  const [fg, bg, border] = bizColor(biz);
+                  return (
+                    <div key={biz} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 8, background: bg, border: `1px solid ${border}` }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: fg }}>{biz}</span>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>{fmtUSD(total)}</span>
+                      <span style={{ fontSize: 11, color: "#64748b" }}>{count}c</span>
+                      {dso > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: dsoColor(dso), background: dsoBg(dso), borderRadius: 20, padding: "1px 7px" }}>DSO {dso}d</span>}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </div>
         )}
 
@@ -2598,55 +2616,7 @@ export default function Dashboard() {
             );
           })()}
 
-          {/* ── BUSINESS TYPE BREAKDOWN (All tab only) ── */}
-          {activeTab === "all" && <div style={{ marginBottom: 20 }}>
-            <div style={S.sectionLabel}>
-              Business Type Breakdown
-              {hasActiveFilters && <span style={{ fontWeight: 400, color: "#94a3b8", textTransform: "none", fontSize: 12, marginLeft: 6 }}>· filtered view</span>}
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(250px,1fr))", gap: 12 }}>
-              {bizStats.map(({ biz, total, count, dso, b0_30, b31_60, b61_90, b90_180, b180plus, autoPay, autoPayPct }) => {
-                const [fg, bg, border] = bizColor(biz);
-                const pastDue = b31_60 + b61_90 + b90_180 + b180plus;
-                return (
-                  <div key={biz} style={{ background: "#fff", borderRadius: 12, padding: "16px 18px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: `1px solid ${border}`, position: "relative", overflow: "hidden" }}>
-                    <div style={{ position: "absolute", top: 0, right: 0, width: 56, height: 56, background: bg, borderRadius: "0 12px 0 56px", opacity: 0.7 }} />
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
-                      <span style={{ background: bg, color: fg, border: `1px solid ${border}`, borderRadius: 20, padding: "3px 10px", fontSize: 12, fontWeight: 700 }}>{biz}</span>
-                      {dso > 0 && (
-                        <span style={{ background: dsoBg(dso), color: dsoColor(dso), borderRadius: 20, padding: "3px 10px", fontSize: 12, fontWeight: 700, border: `1px solid ${dsoColor(dso)}44` }}>
-                          DSO {dso}d
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", marginBottom: 2 }}>{fmtUSD(total)}</div>
-                    <div style={{ fontSize: 12, color: "#64748b", marginBottom: 8 }}>
-                      {count} customer{count !== 1 ? "s" : ""}
-                      {count > 0 && <span style={{ marginLeft: 8, color: "#6366f1" }}>🤖 {autoPayPct}% auto</span>}
-                    </div>
-                    {total > 0 && (
-                      <div style={{ display: "flex", height: 6, borderRadius: 4, overflow: "hidden", gap: 1, marginBottom: 8 }}>
-                        {([{ v: b0_30, c: "#10b981" }, { v: b31_60, c: "#f59e0b" }, { v: b61_90, c: "#f97316" }, { v: b90_180, c: "#ef4444" }, { v: b180plus, c: "#7c3aed" }] as {v:number;c:string}[])
-                          .filter(x => x.v > 0)
-                          .map((x, i) => <div key={i} style={{ flex: x.v / total, background: x.c, minWidth: 3 }} />)}
-                      </div>
-                    )}
-                    <div style={{ display: "flex", gap: 6, fontSize: 11, flexWrap: "wrap" }}>
-                      {b0_30   > 0 && <span style={{ color: "#10b981", fontWeight: 600 }}>{fmtUSD(b0_30)}</span>}
-                      {b31_60  > 0 && <span style={{ color: "#f59e0b", fontWeight: 600 }}>{fmtUSD(b31_60)}</span>}
-                      {b61_90  > 0 && <span style={{ color: "#f97316", fontWeight: 600 }}>{fmtUSD(b61_90)}</span>}
-                      {b90_180 > 0 && <span style={{ color: "#ef4444", fontWeight: 600 }}>{fmtUSD(b90_180)}</span>}
-                      {b180plus > 0 && <span style={{ color: "#7c3aed", fontWeight: 600 }}>{fmtUSD(b180plus)}</span>}
-                    </div>
-                    {pastDue > 0 && <div style={{ marginTop: 6, fontSize: 11, color: "#ef4444", fontWeight: 600 }}>⚠ {fmtUSD(pastDue)} past due</div>}
-                    {autoPay > 0 && autoPay < count && (
-                      <div style={{ marginTop: 4, fontSize: 11, color: "#6366f1" }}>{autoPay}/{count} on auto pay</div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>}
+          {/* Business type breakdown now lives in the KPI header strip above */}
 
           {/* ── SEARCH + FILTER BAR + TABLE ── */}
           {(activeTab !== "autopay" && activeTab !== "manual") || pmTabExpanded ? <>
