@@ -2010,9 +2010,10 @@ export default function Dashboard() {
                     })}
                   </tbody>
               </table>
+              </div>
               {/* Pagination */}
               {displayRows.length > PAGE_SIZE && (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px", borderTop: "1px solid #e2e8f0", background: "#f8fafc", borderBottomLeftRadius: 12, borderBottomRightRadius: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 20px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, marginBottom: 8 }}>
                 <span style={{ fontSize: 13, color: "#64748b" }}>
                   Showing {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, displayRows.length)} of {displayRows.length} customers
                 </span>
@@ -2023,7 +2024,6 @@ export default function Dashboard() {
                 </div>
               </div>
               )}
-              </div>
               <div style={{ textAlign: "center", padding: "12px 0", color: "#94a3b8", fontSize: 12 }}>
                 Showing customers with invoices in last 18 months · Excludes churned with no activity in 3 months
               </div>
