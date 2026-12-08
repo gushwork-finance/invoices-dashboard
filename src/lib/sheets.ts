@@ -325,7 +325,7 @@ async function formatOutstandingInvoicesTab(
     }
   });
 
-  const bandEndRow = Math.max(3 + dataRowCount + 2, 100);
+  const bandEndRow = 3 + dataRowCount; // stop banding before totals row
   requests.push({
     addBanding: {
       bandedRange: {
