@@ -3059,13 +3059,13 @@ export default function Dashboard() {
         </div>
       )}
       {activeTab === "trackers" && (
-        <div style={{padding:"16px 0"}}>
-          <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap"}}>
+        <div style={{padding:"4px 0 16px"}}>
+          <div style={{display:"flex",gap:0,borderBottom:"1px solid #e2e8f0",marginBottom:20,flexWrap:"wrap"}}>
             {(["upsells","onboarding","active3plus","churned","consolidated"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTrackerSubTab(t)}
-                style={{padding:"6px 14px",borderRadius:6,border:"1px solid #cbd5e0",cursor:"pointer",fontWeight:trackerSubTab===t?700:400,background:trackerSubTab===t?"#1a2744":"#fff",color:trackerSubTab===t?"#fff":"#334155",fontSize:13}}
+                style={{padding:"9px 18px",borderRadius:0,border:"none",borderBottom:trackerSubTab===t?"2px solid #334155":"2px solid transparent",marginBottom:-1,cursor:"pointer",fontWeight:trackerSubTab===t?600:400,background:"transparent",color:trackerSubTab===t?"#1e293b":"#64748b",fontSize:13}}
               >
                 {t==="upsells" ? "Upsells Pending" : t==="onboarding" ? "Onboarding Drop-offs" : t==="active3plus" ? "Active 3+ Invoices" : t==="churned" ? "Inactive – Churned" : "Consolidated"}
               </button>
@@ -3076,26 +3076,8 @@ export default function Dashboard() {
           ) : trackerData.headers.length === 0 ? (
             <div style={{padding:32,textAlign:"center",color:"#888"}}>No data found.</div>
           ) : (
-            <div style={{overflowX:"auto"}}>
-              <table style={{borderCollapse:"collapse",width:"100%",fontSize:13}}>
-                <thead>
-                  <tr>
-                    {trackerData.headers.map((h,i) => (
-                      <th key={i} style={{padding:"6px 10px",background:"#1a2744",color:"#fff",textAlign:"left",whiteSpace:"nowrap",fontWeight:600}}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {trackerData.rows.map((row,ri) => (
-                    <tr key={ri} style={{background:ri%2===0?"#f4f7fb":"#fff"}}>
-                      {trackerData.headers.map((_,ci) => (
-                        <td key={ci} style={{padding:"5px 10px",borderBottom:"1px solid #e8edf4",whiteSpace:"nowrap"}}>{row[ci]??""}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <div style={{overflowX:"auto",background:"#fff",borderRadius:10,border:"1px solid #e8edf4",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}><table style={{borderCollapse:"collapse",width:"100%",fontSize:13}}><tbody>{[trackerData.headers,...trackerData.rows].map((row,ri)=>{const first=(row[0]??'').toString().trim();const isGrp=first.startsWith('►');const isSub=first.toLowerCase().includes('subtotal');return(<tr key={ri} style={{borderBottom:isGrp?'none':'1px solid #f1f5f9'}}>{row.map((cell,ci)=>{const v=(cell??'').toString();const isAmt=ci>0&&v.trim().length>0&&!isNaN(parseFloat(v.replace(/[$,]/g,'')));return<td key={ci} style={{padding:isGrp?'11px 14px':isSub?'8px 14px':'7px 12px',fontWeight:isGrp||isSub?600:400,color:isGrp?'#1e293b':'#374151',textAlign:isAmt?'right':'left',whiteSpace:'nowrap',fontSize:13,background:isGrp?'#f1f5f9':isSub?'#f9fafb':'transparent',borderTop:isSub?'1px solid #e2e8f0':'none'}}>{v}</td>;})}
+                    </tr>);})}</tbody></table></div>
           )}
         </div>
       )}
