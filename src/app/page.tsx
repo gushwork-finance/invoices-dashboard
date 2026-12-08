@@ -3100,7 +3100,7 @@ return(<>
 </div>
 <div style={{overflowX:'auto',borderRadius:10,border:'1px solid #e2e8f0',boxShadow:'0 1px 4px rgba(0,0,0,0.05)'}}>
 <table style={{borderCollapse:'collapse',width:'100%',fontSize:12,minWidth:860}}>
-<thead><tr>{CH.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'8px 10px',textAlign:(i>=3?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0'}}>{h}</th>)}</tr></thead>
+<thead><tr>{CH.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'8px 10px',textAlign:(i>=3?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
 <tbody>
 {AR.map((row,ri)=>{
 const first=(row[0]??'').toString().trim();
