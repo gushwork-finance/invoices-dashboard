@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getAllInvoices } from "@/lib/stripe";
 import { readCustomerMetadata } from "@/lib/sheets";
 
@@ -14,8 +14,20 @@ function toUsd(amount: number, currency: string): number {
   return Math.round((amount / INR_PER_USD) * 100) / 100;
 }
 
-export async function GET() {
+// ── In-memory cache (5 min TTL, lost on cold start) ─────────────────────────
+const CACHE_TTL_MS = 5 * 60 * 1000;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let _cache: { data: any; ts: number } | null = null;
+
+export async function GET(req: NextRequest) {
   try {
+    const isBust = req.nextUrl.searchParams.has("bust");
+
+    // Serve from cache when fresh and not a forced refresh
+    if (!isBust && _cache && Date.now() - _cache.ts < CACHE_TTL_MS) {
+      return NextResponse.json(_cache.data);
+    }
+
     const metaMap = await readCustomerMetadata().catch((err) => {
       console.warn("[/api/invoices] Metadata unavailable:", err.message);
       return new Map();
@@ -36,15 +48,20 @@ export async function GET() {
     const dsoWithUsd = dso.map(d => ({
       ...d,
       total_outstanding_usd: toUsd(d.total_outstanding, d.currency),
-      total_sales_12m_usd:   toUsd(d.total_sales_12m,  d.currency),
-      sales_3m_usd:          toUsd(d.sales_3m,          d.currency),
+      total_sales_12m_usd: toUsd(d.total_sales_12m, d.currency),
+      sales_3m_usd: toUsd(d.sales_3m, d.currency),
     }));
 
-    return NextResponse.json({
+    const data = {
       invoices: invoicesWithUsd,
-      dso:      dsoWithUsd,
+      dso: dsoWithUsd,
       inrPerUsd: INR_PER_USD,
-    });
+    };
+
+    // Store in cache
+    _cache = { data, ts: Date.now() };
+
+    return NextResponse.json(data);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error("[/api/invoices]", message);
