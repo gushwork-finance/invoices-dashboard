@@ -459,7 +459,7 @@ export default function Dashboard() {
   const loadData = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true); else setLoading(true);
     setError(null);
-    fetch("/api/invoices")
+    fetch(isRefresh ? "/api/invoices?bust=1" : "/api/invoices")
       .then(r => r.json())
       .then(d => {
         if (d.error) throw new Error(d.error);
