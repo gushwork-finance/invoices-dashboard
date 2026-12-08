@@ -1550,14 +1550,14 @@ export default function Dashboard() {
   // ── Aging mode toggle ─────────────────────────────────────────────────────
   const AgingModeToggle = () => (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <span style={{ fontSize: 13, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5, whiteSpace: "nowrap" }}>Age from:</span>
-      <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 7, padding: 2, gap: 1 }}>
+      <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5, whiteSpace: "nowrap" }}>Age from:</span>
+      <div style={{ display: "flex", background: "rgba(255,255,255,0.08)", borderRadius: 7, padding: 2, gap: 1 }}>
         <button
           onClick={() => setAgingMode("due_date")}
           style={{
             fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
             background: agingMode === "due_date" ? "#6366f1" : "transparent",
-            color: agingMode === "due_date" ? "#fff" : "#64748b",
+            color: agingMode === "due_date" ? "#fff" : "#94a3b8",
             transition: "all 0.15s",
           }}>
           Due Date
@@ -1567,14 +1567,14 @@ export default function Dashboard() {
           style={{
             fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
             background: agingMode === "invoice_date" ? "#6366f1" : "transparent",
-            color: agingMode === "invoice_date" ? "#fff" : "#64748b",
+            color: agingMode === "invoice_date" ? "#fff" : "#94a3b8",
             transition: "all 0.15s",
           }}>
           Invoice Date
         </button>
       </div>
       {agingMode === "due_date" && (
-        <span style={{ fontSize: 10, color: "#94a3b8", fontStyle: "italic" }}>
+        <span style={{ fontSize: 10, color: "#64748b", fontStyle: "italic" }}>
           (autopay without due date uses invoice date)
         </span>
       )}
@@ -1690,16 +1690,17 @@ export default function Dashboard() {
             {/* KPI tiles row */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 14, marginBottom: 14 }}>
               {[
-                { label: "Total Outstanding", val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#4f46e5" },
-                { label: "Avg DSO",           val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#0369a1" },
-                { label: "Past Due",          val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#dc2626" },
-                { label: "90+ Days (Critical)",val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                sub: "critical aging",                  color: "#b91c1c" },
-                { label: "Current (0–30d)",   val: fmtUSD(agingTot["0-30"]||0),                                           sub: "within terms",                    color: "#15803d" },
-              ].map(({ label, val, sub, color }) => (
-                <div key={label} style={{ background: "#fff", borderRadius: 12, padding: "18px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", borderTop: `3px solid ${color}` }}>
-                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.9, marginBottom: 8 }}>{label}</div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: color, marginBottom: 4, letterSpacing: -0.5 }}>{val}</div>
-                  <div style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>{sub}</div>
+                { label: "Total Outstanding", val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#4f46e5", bg: "#eef2ff", icon: "💰" },
+                { label: "Avg DSO",           val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#0284c7", bg: "#f0f9ff", icon: "📅" },
+                { label: "Past Due",          val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#dc2626", bg: "#fef2f2", icon: "⚠️" },
+                { label: "90+ Days (Critical)",val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                sub: "critical aging",                  color: "#b91c1c", bg: "#fff1f2", icon: "🔴" },
+                { label: "Current (0–30d)",   val: fmtUSD(agingTot["0-30"]||0),                                           sub: "within terms",                    color: "#15803d", bg: "#f0fdf4", icon: "✅" },
+              ].map(({ label, val, sub, color, bg, icon }) => (
+                <div key={label} style={{ background: bg, borderRadius: 12, padding: "16px 18px", boxShadow: "0 2px 8px rgba(0,0,0,0.07)", border: `1px solid ${color}25`, position: "relative" as const, overflow: "hidden" as const }}>
+                  <div style={{ position: "absolute" as const, right: 12, top: 10, fontSize: 24, opacity: 0.15 }}>{icon}</div>
+                  <div style={{ fontSize: 10, color: color, fontWeight: 800, textTransform: "uppercase" as const, letterSpacing: 1, marginBottom: 8, opacity: 0.85 }}>{label}</div>
+                  <div style={{ fontSize: 26, fontWeight: 900, color: color, marginBottom: 3, letterSpacing: -0.8 }}>{val}</div>
+                  <div style={{ fontSize: 12, color: color, fontWeight: 500, opacity: 0.6 }}>{sub}</div>
                 </div>
               ))}
             </div>
@@ -2544,13 +2545,13 @@ export default function Dashboard() {
       {activeTab !== "ledger" && activeTab !== "planChanges" && activeTab !== "invoiceDump" && activeTab !== "creditNotes" && activeTab !== "trackers" && (
         <>
           {/* ── AGING BREAKDOWN STRIP ── */}
-          <div style={{ background: "#fff", borderRadius: 12, padding: "14px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", marginBottom: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+          <div style={{ background: "#1e293b", borderRadius: 12, padding: "14px 20px", boxShadow: "0 2px 8px rgba(0,0,0,0.12)", marginBottom: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
             <div style={{ fontSize: 10, fontWeight: 800, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" }}>Aging Breakdown</div>
             <div style={{ flex: 1, height: 8, borderRadius: 6, overflow: "hidden", display: "flex", minWidth: 140 }}>
               {BUCKETS.map(b => agingTot[b] > 0 ? <div key={b} title={`${b}d: ${fmtUSD(agingTot[b])}`} style={{ flex: agingTot[b], background: agingColor(b), minWidth: 2 }} /> : null)}
             </div>
             {BUCKETS.filter(b => agingTot[b] > 0).map(b => (
-              <div key={b} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, padding: "2px 8px", borderRadius: 8, background: `${agingColor(b)}10`, border: `1px solid ${agingColor(b)}30` }}>
+              <div key={b} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, padding: "4px 10px", borderRadius: 8, background: `${agingColor(b)}28`, border: `1px solid ${agingColor(b)}55` }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: agingColor(b) }}>{fmtUSD(agingTot[b])}</div>
                 <div style={{ fontSize: 10, color: "#94a3b8", whiteSpace: "nowrap" }}>{b}d · {displayRows.filter(r => bucketCount(r, b) > 0).length}c</div>
               </div>
@@ -2558,7 +2559,7 @@ export default function Dashboard() {
           </div>
 
           {/* ── AGING MODE TOGGLE ── */}
-          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 16, background: "#fff", padding: "10px 18px", borderRadius: 10, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", flexWrap: "wrap" }}>
+          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 16, background: "#253347", padding: "10px 18px", borderRadius: 10, flexWrap: "wrap" }}>
             <AgingModeToggle />
           </div>
 
