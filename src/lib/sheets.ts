@@ -262,5 +262,128 @@ export async function exportToSheets(invoices: InvoiceRow[], dso: CustomerDSO[])
   });
     await sheets.spreadsheets.values.clear({ spreadsheetId: sheetId, range: TAB });
   await sheets.spreadsheets.values.update({ spreadsheetId: sheetId, range: `${TAB}!A1`, valueInputOption: "USER_ENTERED", requestBody: { values: allValues } });
+  // Re-apply formatting after every write so it survives all refreshes
+  await formatOutstandingInvoicesTab(sheets, sheetId as string, tabSheetId, dataRows.length);
   return { url: `https://docs.google.com/spreadsheets/d/${sheetId}` };
+}
+
+async function formatOutstandingInvoicesTab(
+  sheets: any,
+  spreadsheetId: string,
+  tabSheetId: number,
+  dataRowCount: number
+): Promise<void> {
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: "sheets.bandedRanges,sheets.properties"
+  });
+  const sheetMeta = (meta.data.sheets ?? []).find(
+    (s: any) => s.properties?.sheetId === tabSheetId
+  );
+  const bandedRangeIds: number[] = (sheetMeta?.bandedRanges ?? []).map(
+    (b: any) => b.bandedRangeId
+  );
+
+  const darkNavy   = { red: 0.102, green: 0.153, blue: 0.267 };
+  const white      = { red: 1, green: 1, blue: 1 };
+  const lightGray  = { red: 0.937, green: 0.937, blue: 0.937 };
+  const lightBlue1 = { red: 0.961, green: 0.973, blue: 0.992 };
+  const lightBlue2 = { red: 0.941, green: 0.957, blue: 0.984 };
+  const subtotalBlue = { red: 0.824, green: 0.886, blue: 0.957 };
+
+  const requests: any[] = [];
+
+  for (const id of bandedRangeIds) {
+    requests.push({ deleteBanding: { bandedRangeId: id } });
+  }
+
+  requests.push({
+    repeatCell: {
+      range: { sheetId: tabSheetId, startRowIndex: 0, endRowIndex: 1 },
+      cell: {
+        userEnteredFormat: {
+          backgroundColor: lightGray,
+          textFormat: { italic: true, foregroundColor: { red: 0.4, green: 0.4, blue: 0.4 }, fontSize: 9 }
+        }
+      },
+      fields: "userEnteredFormat"
+    }
+  });
+
+  requests.push({
+    repeatCell: {
+      range: { sheetId: tabSheetId, startRowIndex: 2, endRowIndex: 3 },
+      cell: {
+        userEnteredFormat: {
+          backgroundColor: darkNavy,
+          textFormat: { bold: true, foregroundColor: white, fontSize: 10 },
+          horizontalAlignment: "LEFT",
+          verticalAlignment: "MIDDLE"
+        }
+      },
+      fields: "userEnteredFormat"
+    }
+  });
+
+  const bandEndRow = Math.max(3 + dataRowCount + 2, 100);
+  requests.push({
+    addBanding: {
+      bandedRange: {
+        range: { sheetId: tabSheetId, startRowIndex: 3, endRowIndex: bandEndRow },
+        rowProperties: {
+          firstBandColorStyle: { rgbColor: lightBlue1 },
+          secondBandColorStyle: { rgbColor: lightBlue2 }
+        }
+      }
+    }
+  });
+
+  const totalsRowIndex = 3 + dataRowCount;
+  requests.push({
+    repeatCell: {
+      range: { sheetId: tabSheetId, startRowIndex: totalsRowIndex, endRowIndex: totalsRowIndex + 1 },
+      cell: {
+        userEnteredFormat: {
+          backgroundColor: subtotalBlue,
+          textFormat: { bold: true, foregroundColor: darkNavy, fontSize: 10 },
+          horizontalAlignment: "LEFT",
+          verticalAlignment: "MIDDLE"
+        }
+      },
+      fields: "userEnteredFormat"
+    }
+  });
+
+  requests.push({
+    updateSheetProperties: {
+      properties: { sheetId: tabSheetId, gridProperties: { frozenRowCount: 3 } },
+      fields: "gridProperties.frozenRowCount"
+    }
+  });
+
+  requests.push({
+    updateDimensionProperties: {
+      range: { sheetId: tabSheetId, dimension: "ROWS", startIndex: 0, endIndex: totalsRowIndex + 2 },
+      properties: { pixelSize: 28 },
+      fields: "pixelSize"
+    }
+  });
+
+  const colWidths = [220, 220, 180, 100, 110, 110, 180, 120, 120, 120, 120, 120, 140, 90, 100];
+  for (let i = 0; i < colWidths.length; i++) {
+    requests.push({
+      updateDimensionProperties: {
+        range: { sheetId: tabSheetId, dimension: "COLUMNS", startIndex: i, endIndex: i + 1 },
+        properties: { pixelSize: colWidths[i] },
+        fields: "pixelSize"
+      }
+    });
+  }
+
+  if (requests.length > 0) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: { requests }
+    });
+  }
 }
