@@ -381,7 +381,7 @@ export default function Dashboard() {
   const [showTopActions, setShowTopActions] = useState(true);
   const [sortCol, setSortCol]         = useState<keyof CustRow>("total");
   const [sortDir, setSortDir]         = useState<"asc" | "desc">("desc");
-  const [activeTab, setActiveTab]     = useState<"all" | "active" | "inactive" | "autopay" | "manual" | "ledger" | "planChanges" | "invoiceDump" | "creditNotes">("all");
+  const [activeTab, setActiveTab]     = useState<"all" | "active" | "inactive" | "autopay" | "manual" | "ledger" | "planChanges" | "invoiceDump" | "creditNotes" | "trackers">("all");
   const [pmTabExpanded, setPmTabExpanded] = useState(false);
 
   // ── Admin gate ──────────────────────────────────────────────────────────────
@@ -446,6 +446,9 @@ export default function Dashboard() {
 
   // ── Plan Changes: view mode + revenue month-over-month state ──────────────
   const [planViewMode, setPlanViewMode] = useState<"tier" | "revenue">("tier");
+  const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"churned"|"consolidated">("upsells");
+  const [trackerData, setTrackerData] = useState<{headers:string[],rows:string[][]}>({headers:[],rows:[]});
+  const [trackerLoading, setTrackerLoading] = useState(false);
   /** Months selected as columns for the revenue view — NOT empty-means-all like planMonthsF; defaults to the 2 most recent months once data loads. */
   const [revenueMonthsF, setRevenueMonthsF] = useState<Set<string>>(new Set());
   const [revenueMonthPickerOpen, setRevenueMonthPickerOpen] = useState(false);
@@ -538,6 +541,16 @@ export default function Dashboard() {
   useEffect(() => {
     if (activeTab === "creditNotes" && !cnDump && !cnLoading) loadCnDump();
   }, [activeTab, cnDump, cnLoading, loadCnDump]);
+
+  useEffect(() => {
+    if (activeTab === "trackers") {
+      setTrackerLoading(true);
+      fetch('/api/trackers?tab=' + trackerSubTab)
+        .then(r => r.json())
+        .then((d: {headers:string[],rows:string[][]}) => { setTrackerData(d); setTrackerLoading(false); })
+        .catch(() => setTrackerLoading(false));
+    }
+  }, [activeTab, trackerSubTab]);
 
   // No auto-refresh for Invoice Dump / Credit Notes — load once per session, manual refresh only.
 
@@ -1618,7 +1631,12 @@ export default function Dashboard() {
                 { key: "manual",      label: "Manual",       icon: "📧" },
                 { key: "planChanges", label: "Plan Changes", icon: "📈" },
                 { key: "invoiceDump", label: "Invoice Dump", icon: "🧾" },
-                { key: "creditNotes", label: "Credit Notes", icon: "📝" },
+                { key: "creditNotes", label: "Credit Notes", icon: "📝" },        {
+          key: "trackers",
+          label: "Trackers",
+          icon: "📊",
+        },
+
               ] as const).map(({ key, label, icon }) => (
                 <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
                   style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
@@ -3042,6 +3060,47 @@ export default function Dashboard() {
               </div>
             );
           })()}
+        </div>
+      )}
+      {activeTab === "trackers" && (
+        <div style={{padding:"16px 0"}}>
+          <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap"}}>
+            {(["upsells","onboarding","active3plus","churned","consolidated"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTrackerSubTab(t)}
+                style={{padding:"6px 14px",borderRadius:6,border:"1px solid #cbd5e0",cursor:"pointer",fontWeight:trackerSubTab===t?700:400,background:trackerSubTab===t?"#1a2744":"#fff",color:trackerSubTab===t?"#fff":"#334155",fontSize:13}}
+              >
+                {t==="upsells" ? "Upsells Pending" : t==="onboarding" ? "Onboarding Drop-offs" : t==="active3plus" ? "Active 3+ Invoices" : t==="churned" ? "Inactive – Churned" : "Consolidated"}
+              </button>
+            ))}
+          </div>
+          {trackerLoading ? (
+            <div style={{padding:32,textAlign:"center",color:"#888"}}>Loading…</div>
+          ) : trackerData.headers.length === 0 ? (
+            <div style={{padding:32,textAlign:"center",color:"#888"}}>No data found.</div>
+          ) : (
+            <div style={{overflowX:"auto"}}>
+              <table style={{borderCollapse:"collapse",width:"100%",fontSize:13}}>
+                <thead>
+                  <tr>
+                    {trackerData.headers.map((h,i) => (
+                      <th key={i} style={{padding:"6px 10px",background:"#1a2744",color:"#fff",textAlign:"left",whiteSpace:"nowrap",fontWeight:600}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {trackerData.rows.map((row,ri) => (
+                    <tr key={ri} style={{background:ri%2===0?"#f4f7fb":"#fff"}}>
+                      {trackerData.headers.map((_,ci) => (
+                        <td key={ci} style={{padding:"5px 10px",borderBottom:"1px solid #e8edf4",whiteSpace:"nowrap"}}>{row[ci]??""}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
         </div>
