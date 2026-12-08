@@ -1615,6 +1615,7 @@ export default function Dashboard() {
           {([
             { key: "all",    label: "O/S Customers", icon: "👥" },
             { key: "ledger", label: "All Customers",  icon: "📋" },
+            { key: "trackers", label: "Trackers",       icon: "📊" },
           ] as const).map(({ key, label, icon }) => (
             <button key={key} onClick={() => { setActiveTab(key); setBizF("All"); setPmTabExpanded(false); }}
               style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
@@ -1631,12 +1632,7 @@ export default function Dashboard() {
                 { key: "manual",      label: "Manual",       icon: "📧" },
                 { key: "planChanges", label: "Plan Changes", icon: "📈" },
                 { key: "invoiceDump", label: "Invoice Dump", icon: "🧾" },
-                { key: "creditNotes", label: "Credit Notes", icon: "📝" },        {
-          key: "trackers",
-          label: "Trackers",
-          icon: "📊",
-        },
-
+                { key: "creditNotes", label: "Credit Notes", icon: "📝" }
               ] as const).map(({ key, label, icon }) => (
                 <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
                   style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
