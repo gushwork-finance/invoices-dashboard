@@ -2541,7 +2541,7 @@ export default function Dashboard() {
       )}
 
       {/* ── All other tabs ── */}
-      {activeTab !== "ledger" && activeTab !== "planChanges" && activeTab !== "invoiceDump" && activeTab !== "creditNotes" && (
+      {activeTab !== "ledger" && activeTab !== "planChanges" && activeTab !== "invoiceDump" && activeTab !== "creditNotes" && activeTab !== "trackers" && (
         <>
           {/* ── AGING BREAKDOWN STRIP ── */}
           <div style={{ background: "#fff", borderRadius: 12, padding: "14px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", marginBottom: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
