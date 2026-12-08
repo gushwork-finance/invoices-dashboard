@@ -3075,8 +3075,7 @@ export default function Dashboard() {
             <div style={{padding:32,textAlign:"center",color:"#888"}}>Loading…</div>
           ) : trackerData.headers.length === 0 ? (
             <div style={{padding:32,textAlign:"center",color:"#888"}}>No data found.</div>
-          ) : (
-            {(()=>{
+          ) : (()=>{
 const AR=[trackerData.headers,...trackerData.rows];
 const pA=(v:any)=>{if(!v&&v!==0)return 0;const n=parseFloat(v.toString().replace(/[$,]/g,''));return isNaN(n)?0:n;};
 const DR=AR.filter(r=>{const f=(r[0]??'').toString().trim();return!f.startsWith('►')&&!f.toLowerCase().includes('subtotal')&&f!=='';});
@@ -3116,8 +3115,8 @@ return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{paddi
 </table>
 </div>
 </>);
-})()}
-          )}
+})()
+          }
         </div>
       )}
         </div>
