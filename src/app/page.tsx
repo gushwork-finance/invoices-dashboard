@@ -3067,7 +3067,7 @@ export default function Dashboard() {
                 onClick={() => setTrackerSubTab(t)}
                 style={{padding:"9px 18px",borderRadius:0,border:"none",borderBottom:trackerSubTab===t?"2px solid #334155":"2px solid transparent",marginBottom:-1,cursor:"pointer",fontWeight:trackerSubTab===t?600:400,background:"transparent",color:trackerSubTab===t?"#1e293b":"#64748b",fontSize:13}}
               >
-                {t==="upsells" ? "Upsells Pending" : t==="onboarding" ? "Onboarding Drop-offs" : t==="active3plus" ? "Active 3+ Invoices" : t==="churned" ? "Inactive – Churned" : "Consolidated"}
+                {t==="upsells" ? "🔼 Upsells Pending" : t==="onboarding" ? "🚪 Onboarding Drop-offs" : t==="active3plus" ? "✅ Active 3+ Invoices" : t==="churned" ? "❌ Inactive – Churned" : "📊 Consolidated"}
               </button>
             ))}
           </div>
@@ -3076,8 +3076,47 @@ export default function Dashboard() {
           ) : trackerData.headers.length === 0 ? (
             <div style={{padding:32,textAlign:"center",color:"#888"}}>No data found.</div>
           ) : (
-            <div style={{overflowX:"auto",background:"#fff",borderRadius:10,border:"1px solid #e8edf4",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}><table style={{borderCollapse:"collapse",width:"100%",fontSize:13}}><tbody>{[trackerData.headers,...trackerData.rows].map((row,ri)=>{const first=(row[0]??'').toString().trim();const isGrp=first.startsWith('►');const isSub=first.toLowerCase().includes('subtotal');return(<tr key={ri} style={{borderBottom:isGrp?'none':'1px solid #f1f5f9'}}>{row.map((cell,ci)=>{const v=(cell??'').toString();const isAmt=ci>0&&v.trim().length>0&&!isNaN(parseFloat(v.replace(/[$,]/g,'')));return<td key={ci} style={{padding:isGrp?'11px 14px':isSub?'8px 14px':'7px 12px',fontWeight:isGrp||isSub?600:400,color:isGrp?'#1e293b':'#374151',textAlign:isAmt?'right':'left',whiteSpace:'nowrap',fontSize:13,background:isGrp?'#f1f5f9':isSub?'#f9fafb':'transparent',borderTop:isSub?'1px solid #e2e8f0':'none'}}>{v}</td>;})}
-                    </tr>);})}</tbody></table></div>
+            {(()=>{
+const AR=[trackerData.headers,...trackerData.rows];
+const pA=(v:any)=>{if(!v&&v!==0)return 0;const n=parseFloat(v.toString().replace(/[$,]/g,''));return isNaN(n)?0:n;};
+const DR=AR.filter(r=>{const f=(r[0]??'').toString().trim();return!f.startsWith('►')&&!f.toLowerCase().includes('subtotal')&&f!=='';});
+const kp={d30:0,d60:0,d90:0,d180:0,d180p:0,tot:0};
+DR.forEach(r=>{kp.d30+=pA(r[4]);kp.d60+=pA(r[5]);kp.d90+=pA(r[6]);kp.d180+=pA(r[7]);kp.d180p+=pA(r[8]);kp.tot+=pA(r[9]);});
+const fD=(n:number)=>n>0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$0';
+const defs:{[k:string]:string}={upsells:'Active billing (0–30 d > $0) AND old outstanding (90–180 or 180+ d > $0) — customer is billed on new plans but has unresolved older invoices.',onboarding:'Status = Post Onboarding Drop Off or blank — onboarded customers whose original invoice remains unpaid.',active3plus:'Status = Active AND invoice count ≥ 3 — active customers with 3 or more pending invoices.',churned:'Status = Churned / Inactive / Post Onboarding Drop Off — departed customers with outstanding amounts still pending.',consolidated:'All customers with pending invoices, grouped by CS Owner.'};
+const sBadge=(s:string)=>{const mp:{[k:string]:[string,string]}={'Active':['rgba(34,197,94,.12)','#16a34a'],'Churned':['rgba(239,68,68,.12)','#dc2626'],'Inactive':['rgba(100,116,139,.12)','#64748b'],'Post Onboarding Drop Off':['rgba(234,179,8,.12)','#ca8a04']};const [bg,c]=mp[s]||['rgba(100,116,139,.1)','#94a3b8'];const lbl=s==='Post Onboarding Drop Off'?'Drop-off':s||'—';return <span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:bg,color:c,whiteSpace:'nowrap',display:'inline-block',fontWeight:500}}>{lbl}</span>;};
+const AC=['#b45309','#b45309','#c2410c','#dc2626','#991b1b'];
+const CH=['Domain','Account Name','Status','0–30 d','31–60 d','61–90 d','91–180 d','180+ d','Total','#'];
+return(<>
+<div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
+{[{v:fD(kp.tot),l:'Total Outstanding',c:'#0f172a'},{v:String(DR.length)+' customers',l:'In this list',c:'#0f172a'},{v:fD(kp.d30),l:'0–30 Days',c:'#b45309'},{v:fD(kp.d60),l:'31–60 Days',c:'#92400e'},{v:fD(kp.d90),l:'61–90 Days',c:'#c2410c'},{v:fD(kp.d180),l:'91–180 Days',c:'#dc2626'},{v:fD(kp.d180p),l:'180+ Days',c:'#991b1b'}].map((k,i)=>(
+<div key={i} style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 16px',minWidth:110}}>
+<div style={{fontSize:16,fontWeight:700,color:k.c}}>{k.v}</div>
+<div style={{fontSize:11,color:'#64748b',marginTop:3,whiteSpace:'nowrap'}}>{k.l}</div>
+</div>
+))}
+</div>
+<div style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:6,padding:'8px 14px',marginBottom:14,fontSize:12,color:'#475569'}}>
+<b style={{color:'#0f172a'}}>Definition: </b>{defs[trackerSubTab]||''}
+</div>
+<div style={{overflowX:'auto',borderRadius:10,border:'1px solid #e2e8f0',boxShadow:'0 1px 4px rgba(0,0,0,0.05)'}}>
+<table style={{borderCollapse:'collapse',width:'100%',fontSize:12,minWidth:860}}>
+<thead><tr>{CH.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'8px 10px',textAlign:(i>=3?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0'}}>{h}</th>)}</tr></thead>
+<tbody>
+{AR.map((row,ri)=>{
+const first=(row[0]??'').toString().trim();
+const isGrp=first.startsWith('►');
+const isSub=first.toLowerCase().includes('subtotal');
+if(isGrp){const nm=first.replace(/^►\s*/,'');const cnt=(row[1]??'').toString().trim();const tot=(row[row.length-1]??'').toString().trim();return(<tr key={ri}><td colSpan={10} style={{background:'#eef2ff',padding:'9px 14px',fontWeight:700,fontSize:12,color:'#3730a3',borderBottom:'1px solid #c7d2fe',borderTop:ri>0?'2px solid #e2e8f0':'none'}}>👤 {nm}<span style={{marginLeft:10,background:'#e0e7ff',color:'#4338ca',borderRadius:3,padding:'1px 7px',fontSize:11,fontWeight:500}}>{cnt} · {tot}</span></td></tr>);}
+if(isSub){const a=(ci:number)=>pA(row[ci]);return(<tr key={ri}><td colSpan={3} style={{padding:'6px 14px 6px 24px',fontSize:11,color:'#64748b',fontWeight:600,background:'#f8fafc',whiteSpace:'nowrap'}}>↳ {first}</td>{[4,5,6,7,8].map(ci=><td key={ci} style={{padding:'6px 10px',textAlign:'right',fontWeight:600,color:a(ci)>0?'#374151':'#cbd5e0',fontSize:11,background:'#f8fafc'}}>{a(ci)>0?'$'+a(ci).toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>)}<td style={{padding:'6px 10px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11,background:'#f8fafc'}}>{'$'+a(9).toLocaleString('en-US',{maximumFractionDigits:0})}</td><td style={{background:'#f8fafc'}}></td></tr>);}
+const a=(ci:number)=>pA(row[ci]);
+return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'6px 10px',whiteSpace:'nowrap',maxWidth:150,overflow:'hidden',textOverflow:'ellipsis'}}><a href={'https://'+(row[0]??'').toString()} target="_blank" rel="noreferrer" style={{color:'#3b82f6',fontSize:11,textDecoration:'none'}}>{(row[0]??'').toString()}</a></td><td style={{padding:'6px 10px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{(row[1]??'').toString()}</td><td style={{padding:'6px 10px'}}>{sBadge((row[2]??'').toString())}</td>{[4,5,6,7,8].map((ci,ai)=>{const amt=a(ci);return(<td key={ci} style={{padding:'6px 10px',textAlign:'right',color:amt>0?AC[ai]:'#cbd5e0',fontWeight:amt>0?600:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);})}<td style={{padding:'6px 10px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{'$'+a(9).toLocaleString('en-US',{maximumFractionDigits:0})}</td><td style={{padding:'6px 10px',textAlign:'right'}}><span style={{background:'#f1f5f9',borderRadius:3,padding:'1px 5px',fontSize:10,color:'#64748b'}}>{(row[10]??'').toString()}</span></td></tr>);
+})}
+</tbody>
+</table>
+</div>
+</>);
+})()}
           )}
         </div>
       )}
