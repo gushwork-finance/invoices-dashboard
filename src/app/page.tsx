@@ -366,6 +366,37 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
+function CustomerTrackerModal({domain,name,onClose,data,loading}:{domain:string;name:string;onClose:()=>void;data:Record<string,{headers:string[];rows:string[][]}>|null;loading:boolean}) {
+  const TAB_LABELS:Record<string,string>={upsells:'Upsells Pending',onboarding:'Onboarding Drop-offs',active3plus:'Active 3+ Invoices',churned:'Churned / Inactive',consolidated:'Consolidated'};
+  const presentTabs=data?Object.entries(data).filter(([,v])=>v.rows.length>0):[];
+  return (
+    <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={onClose}>
+      <div style={{background:'#fff',borderRadius:12,padding:24,maxWidth:720,width:'90%',maxHeight:'80vh',overflowY:'auto',boxShadow:'0 20px 60px rgba(0,0,0,0.3)'}} onClick={(e)=>e.stopPropagation()}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
+          <div>
+            <div style={{fontWeight:700,fontSize:18,color:'#0f172a'}}>{name||domain}</div>
+            <a href={'https://'+domain} target="_blank" rel="noreferrer" style={{color:'#3b82f6',fontSize:12,textDecoration:'none'}}>{domain} ↗</a>
+          </div>
+          <button onClick={onClose} style={{background:'none',border:'none',fontSize:20,cursor:'pointer',color:'#64748b',padding:'0 4px'}}>✕</button>
+        </div>
+        {loading&&<div style={{textAlign:'center',padding:32,color:'#64748b'}}>Loading tracker data…</div>}
+        {!loading&&data&&presentTabs.length===0&&<div style={{textAlign:'center',padding:32,color:'#94a3b8'}}>This customer does not appear in any tracker tab.</div>}
+        {!loading&&data&&presentTabs.map(([tabKey,{headers,rows}])=>(
+          <div key={tabKey} style={{marginBottom:20}}>
+            <div style={{fontWeight:600,fontSize:13,color:'#1e40af',background:'#eff6ff',padding:'6px 12px',borderRadius:6,marginBottom:8}}>{TAB_LABELS[tabKey]||tabKey}</div>
+            <div style={{overflowX:'auto'}}>
+              <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+                <thead><tr>{headers.map((h,i)=>(<th key={i} style={{padding:'6px 8px',background:'#f8fafc',color:'#475569',fontWeight:600,textAlign:'left',borderBottom:'1px solid #e2e8f0',whiteSpace:'nowrap'}}>{h}</th>))}</tr></thead>
+                <tbody>{rows.map((row,ri)=>(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}>{row.map((cell,ci)=>(<td key={ci} style={{padding:'6px 8px',color:'#374151',whiteSpace:'nowrap'}}>{cell}</td>))}</tr>))}</tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const [data, setData]               = useState<ApiResponse | null>(null);
   const [loading, setLoading]         = useState(true);
@@ -449,6 +480,9 @@ export default function Dashboard() {
   const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"churned"|"consolidated">("upsells");
   const [trackerData, setTrackerData] = useState<{headers:string[],rows:string[][]}>({headers:[],rows:[]});
   const [trackerLoading, setTrackerLoading] = useState(false);
+  const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
+  const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
+  const [customerModalLoading, setCustomerModalLoading] = useState(false);
   /** Months selected as columns for the revenue view — NOT empty-means-all like planMonthsF; defaults to the 2 most recent months once data loads. */
   const [revenueMonthsF, setRevenueMonthsF] = useState<Set<string>>(new Set());
   const [revenueMonthPickerOpen, setRevenueMonthPickerOpen] = useState(false);
@@ -551,6 +585,16 @@ export default function Dashboard() {
         .catch(() => setTrackerLoading(false));
     }
   }, [activeTab, trackerSubTab]);
+
+  useEffect(()=>{
+    if(!customerModal)return;
+    setCustomerModalLoading(true);
+    setCustomerModalData(null);
+    fetch('/api/trackers?domain='+encodeURIComponent(customerModal.domain))
+      .then(r=>r.json())
+      .then((d:Record<string,{headers:string[];rows:string[][]}>)=>{setCustomerModalData(d);setCustomerModalLoading(false);})
+      .catch(()=>setCustomerModalLoading(false));
+  },[customerModal]);
 
   // No auto-refresh for Invoice Dump / Credit Notes — load once per session, manual refresh only.
 
@@ -1912,7 +1956,7 @@ export default function Dashboard() {
                             onMouseEnter={e => (e.currentTarget.style.background = "#f0f4ff")}
                             onMouseLeave={e => (e.currentTarget.style.background = rowBg)}>
                             <td style={S.td}>
-                              <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{cust.domain || "—"}</div>
+                              <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a", cursor: 'pointer', textDecoration: 'underline' }} onClick={() => setCustomerModal({domain: cust.domain || '', name: cust.customer_name || cust.domain || ''})}>{cust.domain || "—"}</div>
                               <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 1 }}>{cust.customer_name}</div>
                               <div style={{ fontSize: 10, color: "#cbd5e1", marginTop: 1 }}>{cust.customer_email}</div>
                             </td>
@@ -3110,7 +3154,7 @@ const isSub=first.toLowerCase().includes('subtotal');
 if(isGrp){const nm=first.replace(/^►\s*/,'');const cnt=(row[1]??'').toString().trim();const tot=(row[row.length-1]??'').toString().trim();return(<tr key={ri}><td colSpan={10} style={{background:'#eef2ff',padding:'9px 14px',fontWeight:700,fontSize:12,color:'#3730a3',borderBottom:'1px solid #c7d2fe',borderTop:ri>0?'2px solid #e2e8f0':'none'}}>👤 {nm}<span style={{marginLeft:10,background:'#e0e7ff',color:'#4338ca',borderRadius:3,padding:'1px 7px',fontSize:11,fontWeight:500}}>{cnt} · {tot}</span></td></tr>);}
 if(isSub){const a=(ci:number)=>pA(row[ci]);return(<tr key={ri}><td colSpan={3} style={{padding:'6px 14px 6px 24px',fontSize:11,color:'#64748b',fontWeight:600,background:'#f8fafc',whiteSpace:'nowrap'}}>↳ {first}</td>{[4,5,6,7,8].map(ci=><td key={ci} style={{padding:'6px 10px',textAlign:'right',fontWeight:600,color:a(ci)>0?'#374151':'#cbd5e0',fontSize:11,background:'#f8fafc'}}>{a(ci)>0?'$'+a(ci).toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>)}<td style={{padding:'6px 10px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11,background:'#f8fafc'}}>{'$'+a(9).toLocaleString('en-US',{maximumFractionDigits:0})}</td><td style={{background:'#f8fafc'}}></td></tr>);}
 const a=(ci:number)=>pA(row[ci]);
-return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'6px 10px',whiteSpace:'nowrap',maxWidth:150,overflow:'hidden',textOverflow:'ellipsis'}}><a href={'https://'+(row[0]??'').toString()} target="_blank" rel="noreferrer" style={{color:'#3b82f6',fontSize:11,textDecoration:'none'}}>{(row[0]??'').toString()}</a></td><td style={{padding:'6px 10px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{(row[1]??'').toString()}</td><td style={{padding:'6px 10px'}}>{sBadge((row[2]??'').toString())}</td>{[4,5,6,7,8].map((ci,ai)=>{const amt=a(ci);return(<td key={ci} style={{padding:'6px 10px',textAlign:'right',color:amt>0?AC[ai]:'#cbd5e0',fontWeight:amt>0?600:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);})}<td style={{padding:'6px 10px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{'$'+a(9).toLocaleString('en-US',{maximumFractionDigits:0})}</td><td style={{padding:'6px 10px',textAlign:'right'}}><span style={{background:'#f1f5f9',borderRadius:3,padding:'1px 5px',fontSize:10,color:'#64748b'}}>{(row[10]??'').toString()}</span></td></tr>);
+return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'6px 10px',whiteSpace:'nowrap',maxWidth:150,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{cursor:'pointer',color:'#6366f1',fontSize:11,fontWeight:600,textDecoration:'underline'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{(row[0]??'').toString()}</span></td><td style={{padding:'6px 10px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{(row[1]??'').toString()}</td><td style={{padding:'6px 10px'}}>{sBadge((row[2]??'').toString())}</td>{[4,5,6,7,8].map((ci,ai)=>{const amt=a(ci);return(<td key={ci} style={{padding:'6px 10px',textAlign:'right',color:amt>0?AC[ai]:'#cbd5e0',fontWeight:amt>0?600:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);})}<td style={{padding:'6px 10px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{'$'+a(9).toLocaleString('en-US',{maximumFractionDigits:0})}</td><td style={{padding:'6px 10px',textAlign:'right'}}><span style={{background:'#f1f5f9',borderRadius:3,padding:'1px 5px',fontSize:10,color:'#64748b'}}>{(row[10]??'').toString()}</span></td></tr>);
 })}
 </tbody>
 </table>
@@ -3123,6 +3167,7 @@ return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{paddi
         </div>
       </div>
     </div>
+      {customerModal&&<CustomerTrackerModal domain={customerModal.domain} name={customerModal.name} onClose={()=>setCustomerModal(null)} data={customerModalData} loading={customerModalLoading}/>}
   );
 }
 
