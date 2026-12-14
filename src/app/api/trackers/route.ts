@@ -110,7 +110,15 @@ export async function GET(req: NextRequest) {
     if (values.length === 0) return NextResponse.json({ headers: [], rows: [] });
 
     const headers = values[0] as string[];
-    const rows = values.slice(1).filter((r) => r.some((c) => c !== "" && c !== undefined));
+        let rows = values.slice(1).filter((r) => r.some((c) => c !== "" && c !== undefined));
+        // For PODO tab: only include rows with actual Drop-off status
+        if (tab === "onboarding") {
+          const statusIdx = (headers as string[]).findIndex((h: string) => h.toLowerCase().includes("status"));
+          rows = rows.filter((r) => {
+            const status = (statusIdx >= 0 ? r[statusIdx] : r.find((c) => (c ?? "").toLowerCase().includes("drop"))) ?? "";
+            return status.toLowerCase().includes("drop");
+          });
+        }
 
     return NextResponse.json({ headers, rows });
   } catch (err: unknown) {
