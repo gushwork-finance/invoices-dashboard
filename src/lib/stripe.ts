@@ -764,3 +764,202 @@ export async function getPlanSnapshots(
     };
   });
 }
+
+
+// ── Outstanding with Classification (Trackers rebuild) ──────────────────────────
+
+export type TrackerClassification = "upsell" | "podo" | "churned" | "active3plus";
+
+export interface CustomerClassification {
+  customer_id: string;
+  account: "India" | "US";
+  customer_name: string;
+  domain: string;
+  cs_email: string;
+  currency: string;
+  customer_status: string;
+  subscription_active: boolean;
+  paid_invoice_count: number;
+  current_plan_usd: number;
+  initial_plan_usd: number;
+  outstanding_total_usd: number;
+  d0_30: number;
+  d31_60: number;
+  d61_90: number;
+  d91_180: number;
+  d180plus: number;
+  classification: TrackerClassification;
+}
+
+const _INR_USD = 95;
+const _UPSELL_THR = 1.05;
+
+async function _fetchOpenAggs(
+  stripe: Stripe,
+  account: "India" | "US",
+  metaMap: CustomerMetaMap
+): Promise<Map<string, { customer_id: string; account: "India" | "US"; customer_name: string; domain: string; cs_email: string; currency: string; customer_status: string; d0_30: number; d31_60: number; d61_90: number; d91_180: number; d180plus: number }>> {
+  const result: Map<string, { customer_id: string; account: "India" | "US"; customer_name: string; domain: string; cs_email: string; currency: string; customer_status: string; d0_30: number; d31_60: number; d61_90: number; d91_180: number; d180plus: number }> = new Map();
+  const now = Date.now() / 1000;
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.invoices.list({
+      status: "open",
+      limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    for (const inv of page.data) {
+      const cid = typeof inv.customer === "string" ? inv.customer : (inv.customer as Stripe.Customer)?.id ?? "";
+      if (!cid) continue;
+      const amountDue = (inv.amount_due ?? 0) / 100;
+      if (amountDue <= 0) continue;
+      const currency = (inv.currency ?? "usd").toUpperCase();
+      const amtUsd = currency === "INR" ? amountDue / _INR_USD : amountDue;
+      const dueTs = inv.due_date ?? inv.created;
+      const daysOver = Math.floor((now - dueTs) / 86400);
+      let bkt: "d0_30" | "d31_60" | "d61_90" | "d91_180" | "d180plus";
+      if (daysOver <= 30) bkt = "d0_30";
+      else if (daysOver <= 60) bkt = "d31_60";
+      else if (daysOver <= 90) bkt = "d61_90";
+      else if (daysOver <= 180) bkt = "d91_180";
+      else bkt = "d180plus";
+      if (!result.has(cid)) {
+        const meta = metaMap.get(cid);
+        result.set(cid, {
+          customer_id: cid, account,
+          customer_name: inv.customer_name ?? (inv.customer as Stripe.Customer)?.name ?? "Unknown",
+          domain: meta?.domain ?? "",
+          cs_email: meta?.cs_email ?? "",
+          currency,
+          customer_status: meta?.status ?? "",
+          d0_30: 0, d31_60: 0, d61_90: 0, d91_180: 0, d180plus: 0,
+        });
+      }
+      const e = result.get(cid)!;
+      e[bkt] += amtUsd;
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return result;
+}
+
+async function _fetchPaidCounts(stripe: Stripe): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.invoices.list({
+      status: "paid",
+      limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    for (const inv of page.data) {
+      const cid = typeof inv.customer === "string" ? inv.customer : (inv.customer as Stripe.Customer)?.id ?? "";
+      if (cid) map.set(cid, (map.get(cid) ?? 0) + 1);
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return map;
+}
+
+async function _fetchActivePlanMap(stripe: Stripe): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.subscriptions.list({
+      status: "active",
+      limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    for (const sub of page.data) {
+      const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as Stripe.Customer)?.id ?? "";
+      if (!cid) continue;
+      const currency = (sub.currency ?? "usd").toUpperCase();
+      const total = sub.items.data.reduce((s, item) => s + ((item.price?.unit_amount ?? 0) / 100) * (item.quantity ?? 1), 0);
+      const planUsd = currency === "INR" ? total / _INR_USD : total;
+      map.set(cid, (map.get(cid) ?? 0) + planUsd);
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return map;
+}
+
+export async function getOutstandingWithClassification(
+  metaMap: CustomerMetaMap,
+  initialSubMap: Map<string, { initialSub: number }>
+): Promise<CustomerClassification[]> {
+  const { india, us } = getStripeClients();
+  const [
+    indiaOpen, usOpen,
+    indiaPaid, usPaid,
+    indiaSubs, usSubs,
+  ] = await Promise.all([
+    _fetchOpenAggs(india, "India", metaMap),
+    _fetchOpenAggs(us, "US", metaMap),
+    _fetchPaidCounts(india),
+    _fetchPaidCounts(us),
+    _fetchActivePlanMap(india),
+    _fetchActivePlanMap(us),
+  ]);
+
+  const results: CustomerClassification[] = [];
+
+  const pairs: Array<["India" | "US", Map<string, { customer_id: string; account: "India" | "US"; customer_name: string; domain: string; cs_email: string; currency: string; customer_status: string; d0_30: number; d31_60: number; d61_90: number; d91_180: number; d180plus: number }>, Map<string, number>, Map<string, number>]> = [
+    ["India", indiaOpen, indiaPaid, indiaSubs],
+    ["US", usOpen, usPaid, usSubs],
+  ];
+
+  for (const [, openMap, paidMap, subMap] of pairs) {
+    for (const [cid, agg] of openMap) {
+      const paidCount = paidMap.get(cid) ?? 0;
+      const currentPlanUsd = subMap.get(cid) ?? 0;
+      const subscriptionActive = subMap.has(cid);
+      const domain = (agg.domain ?? "").toLowerCase().trim();
+      const initialInfo = domain ? initialSubMap.get(domain) : undefined;
+      const initialPlanUsd = initialInfo?.initialSub ?? 0;
+
+      let classification: TrackerClassification;
+      if (paidCount <= 3) {
+        classification = "podo";
+      } else if (!subscriptionActive) {
+        classification = "churned";
+      } else if (initialPlanUsd > 0 && currentPlanUsd > initialPlanUsd * _UPSELL_THR) {
+        classification = "upsell";
+      } else {
+        classification = "active3plus";
+      }
+
+      const totalUsd = agg.d0_30 + agg.d31_60 + agg.d61_90 + agg.d91_180 + agg.d180plus;
+      results.push({
+        customer_id: cid,
+        account: agg.account,
+        customer_name: agg.customer_name,
+        domain: agg.domain,
+        cs_email: agg.cs_email,
+        currency: agg.currency,
+        customer_status: agg.customer_status,
+        subscription_active: subscriptionActive,
+        paid_invoice_count: paidCount,
+        current_plan_usd: Math.round(currentPlanUsd),
+        initial_plan_usd: Math.round(initialPlanUsd),
+        outstanding_total_usd: Math.round(totalUsd),
+        d0_30: Math.round(agg.d0_30),
+        d31_60: Math.round(agg.d31_60),
+        d61_90: Math.round(agg.d61_90),
+        d91_180: Math.round(agg.d91_180),
+        d180plus: Math.round(agg.d180plus),
+        classification,
+      });
+    }
+  }
+
+  return results.sort((a, b) => b.outstanding_total_usd - a.outstanding_total_usd);
+}
