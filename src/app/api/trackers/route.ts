@@ -1,126 +1,103 @@
 import { NextRequest, NextResponse } from "next/server";
-import { google } from "googleapis";
 import { readCustomerMetadata, readOnboardingInitialSubs } from "@/lib/sheets";
-import { getPlanSnapshots } from "@/lib/stripe";
+import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
-const SPREADSHEET_ID = "1tDWKr1nD7unYiCJAu76J3Vbi-n69otfJdqAZfN7JXys";
-const UPSELL_THRESHOLD = 1.05;
-const INR_PER_USD = 95;
+const HEADERS_BASE = [
+  "Domain", "Customer", "CS Owner", "Account",
+  "Subscription", "Paid Invoices", "Outstanding ($)",
+  "0–30 D", "31–60 D", "61–90 D", "91–180 D", "180+ D",
+];
 
-const TAB_RANGES: Record<string, string> = {
-  upsells: "Upsells Pending!A3:Z500",
-  onboarding: "Onboarding Drop-offs!A3:Z500",
-  active3plus: "Active 3+ Invoices!A3:Z500",
-  churned: "Inactive - Churned!A3:Z500",
-  consolidated: "Consolidated!A3:Z500",
-};
+const HEADERS_UPSELL = [
+  "Domain", "Customer", "CS Owner", "Account",
+  "Initial Sub/Month ($)", "Current Sub/Month ($)", "Increase %",
+  "Outstanding ($)", "0–30 D", "31–60 D", "61–90 D", "91–180 D", "180+ D",
+];
 
-/** Auto-detect genuine upsells: current Stripe billing vs initial contract value */
-async function detectGenuineUpsells(): Promise<{ headers: string[]; rows: string[][] }> {
-  const metaMap = await readCustomerMetadata();
-  const [snapshots, initialSubMap] = await Promise.all([
-    getPlanSnapshots(metaMap),
-    readOnboardingInitialSubs(),
-  ]);
-
-  const headers = [
-    "Domain", "CSM", "Initial Sub/Month (USD)",
-    "Current Sub/Month (USD)", "Increase %", "Plan Summary", "Account",
+function toRow(c: CustomerClassification): string[] {
+  return [
+    c.domain || c.customer_name,
+    c.customer_name,
+    c.cs_email,
+    c.account,
+    c.subscription_active ? "Active" : "Inactive",
+    c.paid_invoice_count.toString(),
+    c.outstanding_total_usd.toString(),
+    c.d0_30 > 0 ? c.d0_30.toString() : "",
+    c.d31_60 > 0 ? c.d31_60.toString() : "",
+    c.d61_90 > 0 ? c.d61_90.toString() : "",
+    c.d91_180 > 0 ? c.d91_180.toString() : "",
+    c.d180plus > 0 ? c.d180plus.toString() : "",
   ];
-  const rows: string[][] = [];
+}
 
-  for (const snap of snapshots) {
-    const domain = (snap.domain ?? "").toLowerCase().trim();
-    if (!domain) continue;
-
-    const statusLower = (snap.customer_status ?? "").toLowerCase();
-    if (statusLower.includes("churn") || statusLower.includes("inactive") || statusLower.includes("dropped")) continue;
-
-    const initialInfo = initialSubMap.get(domain);
-    if (!initialInfo || !initialInfo.initialSub || initialInfo.initialSub <= 0) continue;
-
-    const initStatusLower = (initialInfo.status ?? "").toLowerCase();
-    if (initStatusLower.includes("churn") || initStatusLower.includes("inactive")) continue;
-
-    const currentUsd = snap.currency === "INR" ? snap.plan_value / INR_PER_USD : snap.plan_value;
-    const initialUsd = initialInfo.initialSub;
-
-    if (currentUsd > initialUsd * UPSELL_THRESHOLD) {
-      const increasePct = Math.round((currentUsd / initialUsd - 1) * 100);
-      rows.push([
-        domain,
-        snap.cs_email || initialInfo.csm,
-        Math.round(initialUsd).toString(),
-        Math.round(currentUsd).toString(),
-        "+" + increasePct + "%",
-        snap.plan_summary || "",
-        snap.account || "",
-      ]);
-    }
-  }
-
-  rows.sort((a, b) => parseInt(b[4]) - parseInt(a[4]));
-  return { headers, rows };
+function toUpsellRow(c: CustomerClassification): string[] {
+  const pct =
+    c.initial_plan_usd > 0
+      ? Math.round((c.current_plan_usd / c.initial_plan_usd - 1) * 100)
+      : 0;
+  return [
+    c.domain || c.customer_name,
+    c.customer_name,
+    c.cs_email,
+    c.account,
+    c.initial_plan_usd.toString(),
+    c.current_plan_usd.toString(),
+    "+" + pct + "%",
+    c.outstanding_total_usd.toString(),
+    c.d0_30 > 0 ? c.d0_30.toString() : "",
+    c.d31_60 > 0 ? c.d31_60.toString() : "",
+    c.d61_90 > 0 ? c.d61_90.toString() : "",
+    c.d91_180 > 0 ? c.d91_180.toString() : "",
+    c.d180plus > 0 ? c.d180plus.toString() : "",
+  ];
 }
 
 export async function GET(req: NextRequest) {
   try {
-    const tab = req.nextUrl.searchParams.get("tab") || "upsells";
+    const tab = req.nextUrl.searchParams.get("tab") || "consolidated";
     const domainFilter = req.nextUrl.searchParams.get("domain")?.toLowerCase();
 
-    // Auto-detect genuine upsells from Stripe (main tab view, no domain filter)
-    if (tab === "upsells" && !domainFilter) {
-      const result = await detectGenuineUpsells();
-      return NextResponse.json(result);
-    }
+    const [metaMap, initialSubMap] = await Promise.all([
+      readCustomerMetadata(),
+      readOnboardingInitialSubs(),
+    ]);
 
-    const credJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-    if (!credJson) return NextResponse.json({ error: "No Google credentials" }, { status: 500 });
+    const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
 
-    const auth = new google.auth.GoogleAuth({
-      credentials: JSON.parse(credJson),
-      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-    });
-
-    const sheets = google.sheets({ version: "v4", auth });
-
-    // Domain filter: search all tabs from Google Sheet (for customer popup)
+    // Domain filter — return all tabs for customer popup
     if (domainFilter) {
       const result: Record<string, { headers: string[]; rows: string[][] }> = {};
-      for (const [tabKey, range] of Object.entries(TAB_RANGES)) {
-        const res = await sheets.spreadsheets.values.get({ spreadsheetId: SPREADSHEET_ID, range });
-        const values = res.data.values || [];
-        if (values.length === 0) { result[tabKey] = { headers: [], rows: [] }; continue; }
-        const headers = values[0] as string[];
-        const rows = values.slice(1).filter((r) => {
-          if (!r.some((c) => c !== "" && c !== undefined)) return false;
-          return (r[0] || "").toLowerCase() === domainFilter;
-        });
-        result[tabKey] = { headers, rows };
+      const tabFilters: Record<string, (c: CustomerClassification) => boolean> = {
+        upsells:    c => c.classification === "upsell"      && (c.domain === domainFilter || c.customer_id === domainFilter),
+        onboarding: c => c.classification === "podo"        && (c.domain === domainFilter || c.customer_id === domainFilter),
+        churned:    c => c.classification === "churned"     && (c.domain === domainFilter || c.customer_id === domainFilter),
+        active3plus:c => c.classification === "active3plus" && (c.domain === domainFilter || c.customer_id === domainFilter),
+        consolidated:c => c.domain === domainFilter         || c.customer_id === domainFilter,
+      };
+      for (const [tabKey, filterFn] of Object.entries(tabFilters)) {
+        const filtered = customers.filter(filterFn);
+        result[tabKey] = {
+          headers: tabKey === "upsells" ? HEADERS_UPSELL : HEADERS_BASE,
+          rows: filtered.map(c => tabKey === "upsells" ? toUpsellRow(c) : toRow(c)),
+        };
       }
       return NextResponse.json(result);
     }
 
-    // Single tab fetch from Google Sheet
-    const range = TAB_RANGES[tab];
-    if (!range) return NextResponse.json({ error: "Invalid tab" }, { status: 400 });
+    // Single tab response
+    let filtered = customers;
+    if (tab === "upsells")     filtered = customers.filter(c => c.classification === "upsell");
+    else if (tab === "onboarding")  filtered = customers.filter(c => c.classification === "podo");
+    else if (tab === "churned")     filtered = customers.filter(c => c.classification === "churned");
+    else if (tab === "active3plus") filtered = customers.filter(c => c.classification === "active3plus");
+    // "consolidated" = all customers with outstanding
 
-    const res = await sheets.spreadsheets.values.get({ spreadsheetId: SPREADSHEET_ID, range });
-    const values = res.data.values || [];
-    if (values.length === 0) return NextResponse.json({ headers: [], rows: [] });
-
-    const headers = values[0] as string[];
-        let rows = values.slice(1).filter((r) => r.some((c) => c !== "" && c !== undefined));
-        // For PODO tab: only include rows with actual Drop-off status
-        if (tab === "onboarding") {
-          const statusIdx = (headers as string[]).findIndex((h: string) => h.toLowerCase().includes("status"));
-          rows = rows.filter((r) => {
-            const status = (statusIdx >= 0 ? r[statusIdx] : r.find((c) => (c ?? "").toLowerCase().includes("drop"))) ?? "";
-            return status.toLowerCase().includes("drop");
-          });
-        }
-
-    return NextResponse.json({ headers, rows });
+    const isUpsell = tab === "upsells";
+    return NextResponse.json({
+      headers: isUpsell ? HEADERS_UPSELL : HEADERS_BASE,
+      rows: filtered.map(c => isUpsell ? toUpsellRow(c) : toRow(c)),
+    });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: msg }, { status: 500 });
