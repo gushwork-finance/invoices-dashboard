@@ -14,8 +14,7 @@ const TAB_RANGES: Record<string, string> = {
 export async function GET(req: NextRequest) {
   try {
     const tab = req.nextUrl.searchParams.get("tab") || "upsells";
-    const range = TAB_RANGES[tab];
-    if (!range) return NextResponse.json({ error: "Invalid tab" }, { status: 400 });
+    const domainFilter = req.nextUrl.searchParams.get("domain")?.toLowerCase();
 
     const credJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
     if (!credJson) return NextResponse.json({ error: "No Google credentials" }, { status: 500 });
@@ -26,11 +25,29 @@ export async function GET(req: NextRequest) {
     });
 
     const sheets = google.sheets({ version: "v4", auth });
-    const res = await sheets.spreadsheets.values.get({
-      spreadsheetId: SPREADSHEET_ID,
-      range,
-    });
 
+    // If domain filter provided, search all tabs and return presence map
+    if (domainFilter) {
+      const result: Record<string, { headers: string[]; rows: string[][] }> = {};
+      for (const [tabKey, range] of Object.entries(TAB_RANGES)) {
+        const res = await sheets.spreadsheets.values.get({ spreadsheetId: SPREADSHEET_ID, range });
+        const values = res.data.values || [];
+        if (values.length === 0) { result[tabKey] = { headers: [], rows: [] }; continue; }
+        const headers = values[0] as string[];
+        const rows = values.slice(1).filter((r) => {
+          if (!r.some((c) => c !== "" && c !== undefined)) return false;
+          return (r[0] || "").toLowerCase() === domainFilter;
+        });
+        result[tabKey] = { headers, rows };
+      }
+      return NextResponse.json(result);
+    }
+
+    // Single tab fetch
+    const range = TAB_RANGES[tab];
+    if (!range) return NextResponse.json({ error: "Invalid tab" }, { status: 400 });
+
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: SPREADSHEET_ID, range });
     const values = res.data.values || [];
     if (values.length === 0) return NextResponse.json({ headers: [], rows: [] });
 
