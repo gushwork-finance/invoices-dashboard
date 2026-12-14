@@ -2,6 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { readCustomerMetadata, readOnboardingInitialSubs } from "@/lib/sheets";
 import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
+// ── 5-minute in-memory cache (per Vercel container instance) ────────────────
+interface CacheEntry { customers: CustomerClassification[]; ts: number; }
+let _cache: CacheEntry | null = null;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+async function getCustomers(): Promise<CustomerClassification[]> {
+  const now = Date.now();
+  if (_cache && now - _cache.ts < CACHE_TTL_MS) return _cache.customers;
+  const [metaMap, initialSubMap] = await Promise.all([
+    readCustomerMetadata(),
+    readOnboardingInitialSubs(),
+  ]);
+  const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
+  _cache = { customers, ts: now };
+  return customers;
+}
+// ────────────────────────────────────────────────────────────────────────────
+
 const HEADERS_BASE = [
   "Domain", "Customer", "CS Owner", "Account",
   "Subscription", "Paid Invoices", "Outstanding ($)",
@@ -58,12 +76,7 @@ export async function GET(req: NextRequest) {
     const tab = req.nextUrl.searchParams.get("tab") || "consolidated";
     const domainFilter = req.nextUrl.searchParams.get("domain")?.toLowerCase();
 
-    const [metaMap, initialSubMap] = await Promise.all([
-      readCustomerMetadata(),
-      readOnboardingInitialSubs(),
-    ]);
-
-    const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
+    const customers = await getCustomers();
 
     // Domain filter — return all tabs for customer popup
     if (domainFilter) {
