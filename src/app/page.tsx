@@ -483,6 +483,7 @@ export default function Dashboard() {
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
   const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
   const [customerModalLoading, setCustomerModalLoading] = useState(false);
+  const [expandedCSMs, setExpandedCSMs] = useState<Set<string>>(new Set());
   /** Months selected as columns for the revenue view — NOT empty-means-all like planMonthsF; defaults to the 2 most recent months once data loads. */
   const [revenueMonthsF, setRevenueMonthsF] = useState<Set<string>>(new Set());
   const [revenueMonthPickerOpen, setRevenueMonthPickerOpen] = useState(false);
@@ -578,6 +579,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (activeTab === "trackers") {
+      setExpandedCSMs(new Set());
       setTrackerLoading(true);
       fetch('/api/trackers?tab=' + trackerSubTab)
         .then(r => r.json())
@@ -3149,9 +3151,34 @@ return(<>
 <table style={{borderCollapse:'collapse',width:'100%',fontSize:12,minWidth:860}}>
 <thead><tr>{hdrs.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'8px 10px',textAlign:(i>=2?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
 <tbody>
-{trackerData.rows.map((row,ri)=>{const a=(ci:number)=>pA(row[ci]);return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9',cursor:'pointer'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{hdrs.map((h,ci)=>{const isAge=aI.includes(ci);const isTot=ci===tI;const amt=a(ci);if(ci===0)return(<td key={ci} style={{padding:'6px 10px',whiteSpace:'nowrap',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{color:'#6366f1',fontSize:11,fontWeight:600,textDecoration:'underline'}}>{(row[ci]??'').toString()}</span></td>);if(ci===1)return(<td key={ci} style={{padding:'6px 10px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{(row[ci]??'').toString()}</td>);if(isAge)return(<td key={ci} style={{padding:'6px 10px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?600:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);if(isTot)return(<td key={ci} style={{padding:'6px 10px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);return(<td key={ci} style={{padding:'6px 10px',textAlign:'left'}}>{(row[ci]??'').toString()}</td>);})}
-</tr>);
-})}
+{(()=>{
+const csmIdx=2;
+const grouped=new Map<string,string[][]>();
+trackerData.rows.forEach(row=>{const k=(row[csmIdx]??'').toString();if(!grouped.has(k))grouped.set(k,[]);grouped.get(k)!.push(row);});
+const sortedGroups=[...grouped.entries()].sort((a,b)=>{const tA=tI>=0?a[1].reduce((s,r)=>s+pA(r[tI]),0):0;const tB=tI>=0?b[1].reduce((s,r)=>s+pA(r[tI]),0):0;return tB-tA;});
+return sortedGroups.flatMap(([csm,rows])=>{
+  const isOpen=expandedCSMs.has(csm);
+  const toggle=()=>setExpandedCSMs(prev=>{const n=new Set(prev);if(n.has(csm))n.delete(csm);else n.add(csm);return n;});
+  const csmTot=tI>=0?rows.reduce((s,r)=>s+pA(r[tI]),0):0;
+  const csmAging=aI.map(ai=>ai>=0?rows.reduce((s,r)=>s+pA(r[ai]),0):0);
+  const summaryRow=(
+    <tr key={'csm-'+csm} style={{borderBottom:'2px solid #e2e8f0',background:'#f8fafc',cursor:'pointer'}} onClick={toggle}>
+      {hdrs.map((_h,ci)=>{
+        if(ci===0)return(<td key={ci} style={{padding:'8px 10px',whiteSpace:'nowrap'}}><span style={{fontWeight:700,color:'#1e293b',fontSize:12}}>{isOpen?'▼ ':'▶ '}{csm||'—'}</span></td>);
+        if(ci===1)return(<td key={ci} style={{padding:'8px 10px',color:'#64748b',fontSize:11}}>{rows.length} customer{rows.length!==1?'s':''}</td>);
+        if(ci===csmIdx)return(<td key={ci}/>);
+        const isAge=aI.includes(ci);const isTot=ci===tI;
+        if(isAge){const amt=csmAging[aI.indexOf(ci)];return(<td key={ci} style={{padding:'8px 10px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?700:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}
+        if(isTot)return(<td key={ci} style={{padding:'8px 10px',textAlign:'right',fontWeight:800,color:'#0f172a',fontSize:13}}>{'$'+csmTot.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);
+        return(<td key={ci}/>);
+      })}
+    </tr>
+  );
+  if(!isOpen)return[summaryRow];
+  const custRows=rows.map((row,ri)=>{const a=(ci:number)=>pA(row[ci]);return(<tr key={'cust-'+csm+'-'+ri} style={{borderBottom:'1px solid #f1f5f9',cursor:'pointer',background:'#fff'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{hdrs.map((h,ci)=>{const isAge=aI.includes(ci);const isTot=ci===tI;const amt=a(ci);if(ci===0)return(<td key={ci} style={{padding:'5px 10px 5px 24px',whiteSpace:'nowrap',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{color:'#6366f1',fontSize:11,fontWeight:600,textDecoration:'underline'}}>{(row[ci]??'').toString()}</span></td>);if(ci===1)return(<td key={ci} style={{padding:'5px 10px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:11}}>{(row[ci]??'').toString()}</td>);if(isAge){return(<td key={ci} style={{padding:'5px 10px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?600:400,fontSize:11}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}if(isTot)return(<td key={ci} style={{padding:'5px 10px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11}}>{'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);return(<td key={ci} style={{padding:'5px 10px',textAlign:'left',fontSize:11}}>{(row[ci]??'').toString()}</td>);})}</tr>);});
+  return[summaryRow,...custRows];
+});
+})()}
 </tbody>
 </table>
 </div>
