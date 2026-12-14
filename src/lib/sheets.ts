@@ -387,3 +387,64 @@ async function formatOutstandingInvoicesTab(
     });
   }
 }
+
+export interface OnboardingInitialSubInfo {
+  initialSub: number; // USD per month (from onboarding tracker col 23)
+  csm: string;
+  customerName: string;
+  status: string;
+}
+
+/**
+ * Reads the onboarding tracker sheet and returns domain → initial subscription info.
+ * The initial subscription is the contractual amount the customer signed up for (USD/month).
+ * Column layout: A(0)=Domain, C(2)=Status, X(23)=Initial Subscription Package/Month
+ */
+export async function readOnboardingInitialSubs(): Promise<Map<string, OnboardingInitialSubInfo>> {
+  const sheetId =
+    process.env.ONBOARDING_SHEET_ID ?? "1zeAH1yO0FG5U-27rKnqkOvEJrozBmX95yCicAHr-008";
+  const auth = getAuth();
+  const sheets = google.sheets({ version: "v4", auth });
+
+  let rows: string[][];
+  try {
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: sheetId,
+      range: "A1:Z500",
+    });
+    rows = (res.data.values ?? []) as string[][];
+  } catch {
+    return new Map();
+  }
+
+  if (rows.length < 2) return new Map();
+
+  const headers = rows[0].map((h: string) => String(h).toLowerCase().trim());
+  const domainCol = 0; // A: Domain Name
+  const statusCol = 2; // C: Status
+  const csmCol = findCol(headers, ["cs name", "cs email", "csm", "account manager"]);
+  const nameCol = findCol(headers, ["customer name", "business name", "company name"]);
+  const initialSubCol = 23; // X: Initial Subscription Package/Month
+
+  const map = new Map<string, OnboardingInitialSubInfo>();
+
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const rawDomain = String(row[domainCol] ?? "").trim().toLowerCase();
+    if (!rawDomain || rawDomain === "domain name" || rawDomain === "domain") continue;
+
+    const rawSub = String(row[initialSubCol] ?? "").replace(/[$,\s]/g, "");
+    const initialSub = parseFloat(rawSub);
+    if (!initialSub || isNaN(initialSub) || initialSub <= 0) continue;
+
+    const status = String(row[statusCol] ?? "").trim();
+    const csm = csmCol >= 0 ? String(row[csmCol] ?? "").trim() : "";
+    const customerName = nameCol >= 0 ? String(row[nameCol] ?? "").trim() : "";
+
+    if (!map.has(rawDomain)) {
+      map.set(rawDomain, { initialSub, csm, customerName, status });
+    }
+  }
+
+  return map;
+}
