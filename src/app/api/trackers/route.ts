@@ -30,7 +30,7 @@ async function getCustomers(): Promise<CustomerClassification[]> {
 }
 
 // Call this from the "Refresh from Stripe" button endpoint to force a cache bust
-export async function bustCache() { _cache = null; _refreshing = false; }
+async function bustCache() { _cache = null; _refreshing = false; }
 // ────────────────────────────────────────────────────────────────────────────
 
 const HEADERS_BASE = [
