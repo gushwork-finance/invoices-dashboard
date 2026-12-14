@@ -3162,8 +3162,8 @@ return(<>
       )}
         </div>
       </div>
-    </div>
       {customerModal&&<CustomerTrackerModal domain={customerModal.domain} name={customerModal.name} onClose={()=>setCustomerModal(null)} data={customerModalData} loading={customerModalLoading}/>}
+    </div>
   );
 }
 
