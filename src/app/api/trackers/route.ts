@@ -2,22 +2,35 @@ import { NextRequest, NextResponse } from "next/server";
 import { readCustomerMetadata, readOnboardingInitialSubs } from "@/lib/sheets";
 import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
-// ── 5-minute in-memory cache (per Vercel container instance) ────────────────
+// ── Stale-while-revalidate cache (15-min TTL) ──────────────────────────────
+// Serves stale data instantly; refreshes in background when TTL expires.
+// User never waits after cold start. Next request picks up fresh data.
 interface CacheEntry { customers: CustomerClassification[]; ts: number; }
 let _cache: CacheEntry | null = null;
-const CACHE_TTL_MS = 5 * 60 * 1000;
+let _refreshing = false;
+const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
-async function getCustomers(): Promise<CustomerClassification[]> {
-  const now = Date.now();
-  if (_cache && now - _cache.ts < CACHE_TTL_MS) return _cache.customers;
+async function _fetchFresh(): Promise<CustomerClassification[]> {
   const [metaMap, initialSubMap] = await Promise.all([
     readCustomerMetadata(),
     readOnboardingInitialSubs(),
   ]);
   const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
-  _cache = { customers, ts: now };
+  _cache = { customers, ts: Date.now() };
   return customers;
 }
+
+async function getCustomers(): Promise<CustomerClassification[]> {
+  if (!_cache) return _fetchFresh(); // cold start — must wait once
+  if (Date.now() - _cache.ts > CACHE_TTL_MS && !_refreshing) {
+    _refreshing = true;
+    _fetchFresh().finally(() => { _refreshing = false; }); // background — don't await
+  }
+  return _cache.customers; // always instant after cold start
+}
+
+// Call this from the "Refresh from Stripe" button endpoint to force a cache bust
+export async function bustCache() { _cache = null; _refreshing = false; }
 // ────────────────────────────────────────────────────────────────────────────
 
 const HEADERS_BASE = [
