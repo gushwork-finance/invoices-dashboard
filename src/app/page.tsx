@@ -371,7 +371,7 @@ function CustomerTrackerModal({domain,name,onClose,data,loading,allInvoices}:{do
   const bktOrder=['0-30','31-60','61-90','90-180','180+'];
   const custInvs=allInvoices.filter(inv=>inv.domain===domain||inv.customer_name===name);
   const totalOut=custInvs.reduce((s,inv)=>s+inv.amount_usd,0);
-  const TAB_LABELS:Record<string,string>={upsells:'Upsells Pending',onboarding:'Onboarding Drop-offs',active3plus:'Active 3+ Invoices',new:'New (<3 paid)',churned:'Churned / Inactive',consolidated:'Consolidated'};
+  const TAB_LABELS:Record<string,string>={upsells:'Upsells Pending',onboarding:'Onboarding Drop-offs',active3plus:'Active 3+ Invoices',new:'New (<3 paid)',unmapped:'Not in Onboarding Tracker',churned:'Churned / Inactive',consolidated:'Consolidated'};
   const presentTabs=data?Object.entries(data).filter(([,v])=>v.rows.length>0):[];
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={onClose}>
@@ -491,7 +491,7 @@ export default function Dashboard() {
 
   // ── Plan Changes: view mode + revenue month-over-month state ──────────────
   const [planViewMode, setPlanViewMode] = useState<"tier" | "revenue">("tier");
-  const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"new"|"churned"|"consolidated">("upsells");
+  const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"new"|"churned"|"unmapped"|"consolidated">("upsells");
   const [trackerData, setTrackerData] = useState<{headers:string[],rows:string[][]}>({headers:[],rows:[]});
   const [trackerLoading, setTrackerLoading] = useState(false);
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
@@ -3128,13 +3128,13 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
       {activeTab === "trackers" && (
         <div style={{padding:"4px 0 16px"}}>
           <div style={{display:"flex",gap:0,borderBottom:"1px solid #e2e8f0",marginBottom:20,flexWrap:"wrap"}}>
-            {(["upsells","onboarding","active3plus","new","churned","consolidated"] as const).map((t) => (
+            {(["upsells","onboarding","active3plus","new","churned","unmapped","consolidated"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTrackerSubTab(t)}
                 style={{padding:"9px 18px",borderRadius:0,border:"none",borderBottom:trackerSubTab===t?"2px solid #334155":"2px solid transparent",marginBottom:-1,cursor:"pointer",fontWeight:trackerSubTab===t?600:400,background:"transparent",color:trackerSubTab===t?"#1e293b":"#64748b",fontSize:13}}
               >
-                {t==="upsells" ? "🔼 Upsells Pending" : t==="onboarding" ? "🚪 Onboarding Drop-offs" : t==="active3plus" ? "✅ Active 3+ Invoices" : t==="new" ? "🌱 New (<3 paid)" : t==="churned" ? "❌ Inactive – Churned" : "📊 Consolidated"}
+                {t==="upsells" ? "🔼 Upsells Pending" : t==="onboarding" ? "🚪 Onboarding Drop-offs" : t==="active3plus" ? "✅ Active 3+ Invoices" : t==="new" ? "🌱 New (<3 paid)" : t==="churned" ? "❌ Inactive – Churned" : t==="unmapped" ? "❓ Not in Onboarding Tracker" : "📊 Consolidated"}
               </button>
             ))}
           </div>
@@ -3156,7 +3156,7 @@ const TDrows:string[][]=(trackerMonthsF.size===0||rm.length!==trackerData.rows.l
 const kp={d30:0,d60:0,d90:0,d180:0,d180p:0,tot:0};
 TDrows.forEach(r=>{if(aI[0]>=0)kp.d30+=pA(r[aI[0]]);if(aI[1]>=0)kp.d60+=pA(r[aI[1]]);if(aI[2]>=0)kp.d90+=pA(r[aI[2]]);if(aI[3]>=0)kp.d180+=pA(r[aI[3]]);if(aI[4]>=0)kp.d180p+=pA(r[aI[4]]);if(tI>=0)kp.tot+=pA(r[tI]);});
 const fD=(n:number)=>n>0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$0';
-const defs:{[k:string]:string}={upsells:'Genuine upsells auto-detected from Stripe — billing increase >5% above initial contract value',onboarding:'PODO: customers marked inactive (Churned / Drop-off) in the Customer Domain / Onboarding sheet who paid 3 or fewer invoices.',active3plus:'Active per the Customer Domain / Onboarding sheet, with 3 or more paid invoices and no genuine upsell.',new:'Active per the Customer Domain / Onboarding sheet, with fewer than 3 paid invoices and no genuine upsell. Customers with no status in either sheet also appear here.',churned:'Churned: marked inactive (Churned / Drop-off) in the sheets and paid more than 3 invoices. Outstanding amounts still pending.',consolidated:'All customers with pending invoices, grouped by CS Owner.'};
+const defs:{[k:string]:string}={upsells:'Genuine upsells auto-detected from Stripe — billing increase >5% above initial contract value',onboarding:'PODO: customers marked inactive (Churned / Drop-off) in the Customer Domain / Onboarding sheet who paid 3 or fewer invoices.',active3plus:'Active per the Customer Domain / Onboarding sheet, with 3 or more paid invoices and no genuine upsell.',new:'Active per the Customer Domain / Onboarding sheet, with fewer than 3 paid invoices and no genuine upsell. Customers with no status in either sheet also appear here.',churned:'Churned: marked inactive (Churned / Drop-off) in the sheets and paid more than 3 invoices. Outstanding amounts still pending.',unmapped:'Customers with outstanding invoices who have no entry in the Onboarding Tracker or Customer Domain sheet, so their status is unknown. Add them to the tracker to classify them.',consolidated:'All customers with pending invoices, grouped by CS Owner.'};
 const sBadge=(s:string)=>{const mp:{[k:string]:[string,string]}={'Active':['rgba(34,197,94,.12)','#16a34a'],'Churned':['rgba(239,68,68,.12)','#dc2626'],'Inactive':['rgba(100,116,139,.12)','#64748b'],'Post Onboarding Drop Off':['rgba(234,179,8,.12)','#ca8a04']};const [bg,c]=mp[s]||['rgba(100,116,139,.1)','#94a3b8'];const lbl=s==='Post Onboarding Drop Off'?'Drop-off':s||'—';return <span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:bg,color:c,whiteSpace:'nowrap',display:'inline-block',fontWeight:500}}>{lbl}</span>;};
 const AC=['#b45309','#b45309','#c2410c','#dc2626','#991b1b'];
 return(<>
