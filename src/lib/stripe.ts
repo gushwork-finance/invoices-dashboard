@@ -770,7 +770,7 @@ export async function getPlanSnapshots(
 
 // ── Outstanding with Classification (Trackers rebuild) ──────────────────────────
 
-export type TrackerClassification = "upsell" | "podo" | "churned" | "active3plus" | "new";
+export type TrackerClassification = "upsell" | "podo" | "churned" | "active3plus" | "new" | "unmapped";
 
 export interface CustomerClassification {
   customer_id: string;
@@ -1020,7 +1020,10 @@ const subscriptionActive = !(_st === "churned" || _st === "inactive" || _isDropO
       const initialPlanUsd = initialInfo?.initialSub ?? 0;
 
       let classification: TrackerClassification;
-      if (!subscriptionActive) {
+      if (!rawStatus) {
+// Not in the Onboarding Tracker / Customer Domain sheet: kept apart, status is never assumed.
+classification = "unmapped";
+} else if (!subscriptionActive) {
       // Only canceled subscriptions are inactive: <=3 paid = PODO, else churned
       // PODO = churned with 3 or fewer paid invoices (tracked separately); otherwise Churned.
 classification = paidCount <= 3 ? "podo" : "churned";
