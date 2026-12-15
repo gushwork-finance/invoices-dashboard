@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readCustomerMetadata, readOnboardingInitialSubs, readTrackerCache, writeTrackerCache, readOnboardingStatuses } from "@/lib/sheets";
+import { readCustomerMetadata, readOnboardingInitialSubs, readTrackerCache, writeTrackerCache, readOnboardingStatuses, readPlanChangesTracker } from "@/lib/sheets";
 import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
 // ── Tracker cache: in-memory + shared (hidden _tracker_cache sheet tab) ────────
@@ -13,12 +13,13 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 async function _fetchFresh(): Promise<CustomerClassification[]> {
   if (_inflight) return _inflight; // de-dup concurrent requests on this instance
   _inflight = (async () => {
-    const [metaMap, initialSubMap, onbStatus] = await Promise.all([
+    const [metaMap, initialSubMap, onbStatus, planTracker] = await Promise.all([
       readCustomerMetadata(),
       readOnboardingInitialSubs(),
       readOnboardingStatuses(),
-    ]);
-    const customers = await getOutstandingWithClassification(metaMap, initialSubMap, new Set<string>(), onbStatus);
+readPlanChangesTracker(),
+]);
+    const customers = await getOutstandingWithClassification(metaMap, initialSubMap, new Set<string>(), onbStatus, planTracker);
     _cache = { customers, ts: Date.now() };
     await writeTrackerCache(customers).catch((e) => console.warn("[trackers] shared cache write failed:", e));
     return customers;
@@ -40,13 +41,13 @@ async function getCustomers(): Promise<CustomerClassification[]> {
 const HEADERS_BASE = [
   "Domain", "Customer", "CS Owner", "Account",
   "Subscription", "Paid Invoices", "Outstanding ($)",
-  "0–30 D", "31–60 D", "61–90 D", "91–180 D", "180+ D",
+  "0–30 D", "31–60 D", "61–90 D", "91–180 D", "180+ D", "Check",
 ];
 
 const HEADERS_UPSELL = [
   "Domain", "Customer", "CS Owner", "Account",
   "Initial Sub/Month ($)", "Current Sub/Month ($)", "Increase %",
-  "Outstanding ($)", "0–30 D", "31–60 D", "61–90 D", "91–180 D", "180+ D",
+  "Outstanding ($)", "0–30 D", "31–60 D", "61–90 D", "91–180 D", "180+ D", "Check",
 ];
 
 function toRow(c: CustomerClassification): string[] {
@@ -63,6 +64,7 @@ function toRow(c: CustomerClassification): string[] {
     c.d61_90 > 0 ? c.d61_90.toString() : "",
     c.d91_180 > 0 ? c.d91_180.toString() : "",
     c.d180plus > 0 ? c.d180plus.toString() : "",
+c.check ?? "",
   ];
 }
 
@@ -85,6 +87,7 @@ function toUpsellRow(c: CustomerClassification): string[] {
     c.d61_90 > 0 ? c.d61_90.toString() : "",
     c.d91_180 > 0 ? c.d91_180.toString() : "",
     c.d180plus > 0 ? c.d180plus.toString() : "",
+c.check ?? "",
   ];
 }
 
