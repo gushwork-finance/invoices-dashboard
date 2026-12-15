@@ -928,11 +928,10 @@ export async function getOutstandingWithClassification(
       const initialPlanUsd = initialInfo?.initialSub ?? 0;
 
       let classification: TrackerClassification;
-      if (paidCount <= 3) {
-        classification = "podo";
-      } else if (!subscriptionActive) {
-        classification = "churned";
-      } else if (initialPlanUsd > 0 && currentPlanUsd > initialPlanUsd * _UPSELL_THR) {
+      if (!subscriptionActive) {
+      // Only canceled subscriptions are inactive: <=3 paid = PODO, else churned
+      classification = paidCount <= 3 ? "podo" : "churned";
+    } else if (initialPlanUsd > 0 && currentPlanUsd > initialPlanUsd * _UPSELL_THR) {
         classification = "upsell";
       } else {
         classification = "active3plus";
