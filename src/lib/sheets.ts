@@ -554,3 +554,28 @@ export async function readChurnFormDomains(): Promise<Set<string>> {
   }
   return out;
 }
+
+
+// ── Customer status from the Onboarding Tracker (fallback when the Customer Domain sheet has none) ──
+export async function readOnboardingStatuses(): Promise<{ byId: Map<string, string>; byDomain: Map<string, string> }> {
+  const byId = new Map<string, string>();
+  const byDomain = new Map<string, string>();
+  const sheetId = process.env.GOOGLE_ONBOARDING_SHEET_ID ?? "1zeAH1yO0FG5U-27rKnqkOvEJrozBmX95yCicAHr-008";
+  try {
+    const sheets = google.sheets({ version: "v4", auth: getAuth() });
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: "'Onboarding Tracker'!A1:X1500" });
+    const rows = (res.data.values ?? []) as string[][];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const status = String(r[2] ?? "").trim();
+      if (!status) continue;
+      const id = String(r[22] ?? "").trim();
+      const dom = normDomain(String(r[0] ?? ""));
+      if (id) byId.set(id, status);
+      if (dom) byDomain.set(dom, status);
+    }
+  } catch (e) {
+    console.warn("[readOnboardingStatuses] could not read the onboarding tracker:", e);
+  }
+  return { byId, byDomain };
+}
