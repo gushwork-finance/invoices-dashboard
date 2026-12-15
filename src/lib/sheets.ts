@@ -492,3 +492,41 @@ export async function exportTrackersToSheets(
   }
   return { url: `https://docs.google.com/spreadsheets/d/${sheetId}`, tabs };
 }
+
+// ── Shared tracker cache (hidden tab in the export sheet) ───────────────────
+// Lets every serverless instance read the classified tracker data in ~2s instead of re-pulling Stripe.
+const TRACKER_CACHE_TAB = "_tracker_cache";
+const TRACKER_CACHE_VERSION = "v2";
+
+export async function readTrackerCache(): Promise<{ customers: import("./stripe").CustomerClassification[]; ts: number } | null> {
+  const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
+  if (!sheetId) return null;
+  const sheets = google.sheets({ version: "v4", auth: getAuth() });
+  try {
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: `${TRACKER_CACHE_TAB}!A:A` });
+    const rows = (res.data.values ?? []) as string[][];
+    if (rows.length < 2) return null;
+    const [ver, tsStr] = String(rows[0][0] ?? "").split("|");
+    const ts = Number(tsStr);
+    if (ver !== TRACKER_CACHE_VERSION || !ts) return null;
+    const json = rows.slice(1).map(r => r[0] ?? "").join("");
+    return { customers: JSON.parse(json), ts };
+  } catch {
+    return null;
+  }
+}
+
+export async function writeTrackerCache(customers: import("./stripe").CustomerClassification[]): Promise<void> {
+  const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
+  if (!sheetId) return;
+  const sheets = google.sheets({ version: "v4", auth: getAuth() });
+  await ensureTabExists(sheets, sheetId, TRACKER_CACHE_TAB);
+  const json = JSON.stringify(customers);
+  const values: string[][] = [[`${TRACKER_CACHE_VERSION}|${Date.now()}`]];
+  for (let i = 0; i < json.length; i += 40000) values.push([json.slice(i, i + 40000)]);
+  await sheets.spreadsheets.values.clear({ spreadsheetId: sheetId, range: `${TRACKER_CACHE_TAB}!A:A` });
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: sheetId, range: `${TRACKER_CACHE_TAB}!A1`, valueInputOption: "RAW",
+    requestBody: { values },
+  });
+}
