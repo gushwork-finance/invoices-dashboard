@@ -975,6 +975,34 @@ const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as S
   return map;
 }
 
+async function _fetchOpenInvList(stripe: Stripe): Promise<Map<string, { amt: number; b: number; ym: string }[]>> {
+  const out = new Map<string, { amt: number; b: number; ym: string }[]>();
+  const now = Date.now() / 1000;
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.invoices.list({ status: "open", limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+    for (const inv of page.data) {
+      const cid = typeof inv.customer === "string" ? inv.customer : (inv.customer as Stripe.Customer)?.id ?? "";
+      if (!cid) continue;
+      const due = (inv.amount_due ?? 0) / 100;
+      if (due <= 0) continue;
+      const cur = (inv.currency ?? "usd").toUpperCase();
+      const amt = cur === "INR" ? due / _INR_USD : due;
+      const daysOver = Math.floor((now - (inv.due_date ?? inv.created)) / 86400);
+      const b = daysOver <= 30 ? 0 : daysOver <= 60 ? 1 : daysOver <= 90 ? 2 : daysOver <= 180 ? 3 : 4;
+      const ym = new Date(inv.created * 1000).toISOString().slice(0, 7);
+      const arr = out.get(cid) ?? [];
+      arr.push({ amt, b, ym });
+      out.set(cid, arr);
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return out;
+}
+
 export async function getOutstandingWithClassification(
   metaMap: CustomerMetaMap,
   initialSubMap: Map<string, { initialSub: number }>,
@@ -1081,28 +1109,49 @@ by_month: monthsAll.get(cid) ?? {},
     }
   }
 
-  // Upsell customers: split outstanding into the initial-subscription part (shown under Active 3+ / New) and the upsell-only part (stays under Upsells).
-  const _splitRows: CustomerClassification[] = [];
-  for (const r of results) {
-    if (r.classification !== "upsell" || !(r.current_plan_usd > 0)) continue;
-    const share = Math.min(1, Math.max(0, (r.current_plan_usd - r.initial_plan_usd) / r.current_plan_usd));
-    const sc = (n: number, f: number) => Math.round(n * f);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const scm = (m: any, f: number) => { const o: any = {}; for (const k of Object.keys(m ?? {})) { const v = m[k]; o[k] = typeof v === "number" ? Math.round(v * f) : v; } return o; };
-    const init: CustomerClassification = {
-      ...r,
-      classification: (r.paid_invoice_count >= 3 ? "active3plus" : "new") as TrackerClassification,
-      outstanding_total_usd: sc(r.outstanding_total_usd, 1 - share),
-      d0_30: sc(r.d0_30, 1 - share), d31_60: sc(r.d31_60, 1 - share), d61_90: sc(r.d61_90, 1 - share),
-      d91_180: sc(r.d91_180, 1 - share), d180plus: sc(r.d180plus, 1 - share),
-      by_month: scm(r.by_month, 1 - share),
-    };
-    r.outstanding_total_usd = sc(r.outstanding_total_usd, share);
-    r.d0_30 = sc(r.d0_30, share); r.d31_60 = sc(r.d31_60, share); r.d61_90 = sc(r.d61_90, share);
-    r.d91_180 = sc(r.d91_180, share); r.d180plus = sc(r.d180plus, share);
-    r.by_month = scm(r.by_month, share);
-    if (init.outstanding_total_usd > 0) _splitRows.push(init);
+  // Upsell customers: decide per open invoice whether it is an initial-subscription invoice or an upsell invoice.
+  // An invoice close to the initial monthly amount = initial; close to the upsell increment = upsell (billed separately);
+  // only an invoice larger than the initial amount (upsell clubbed into it) is split into the two parts.
+  const _upRows = results.filter(r => r.classification === "upsell" && r.current_plan_usd > 0);
+  if (_upRows.length) {
+    const { india, us } = getStripeClients();
+    const [_li, _lu] = await Promise.all([_fetchOpenInvList(india), _fetchOpenInvList(us)]);
+    const _extra: CustomerClassification[] = [];
+    const _near = (a: number, b: number) => b > 0 && Math.abs(a - b) <= b * 0.05;
+    const _add = (m: Record<string, number[]>, ym: string, b: number, v: number) => { if (!m[ym]) m[ym] = [0, 0, 0, 0, 0]; m[ym][b] += v; };
+    const _rnd = (m: Record<string, number[]>) => { const o: Record<string, number[]> = {}; for (const k of Object.keys(m)) o[k] = m[k].map(x => Math.round(x)); return o; };
+    for (const r of _upRows) {
+      const invs = _li.get(r.customer_id) ?? _lu.get(r.customer_id) ?? [];
+      if (!invs.length) continue;
+      const initM = r.initial_plan_usd;
+      const inc = Math.max(0, r.current_plan_usd - initM);
+      const I = [0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0];
+      const Im: Record<string, number[]> = {}, Um: Record<string, number[]> = {};
+      for (const v of invs) {
+        let ip = 0, up = 0;
+        if (_near(v.amt, initM)) ip = v.amt;
+        else if (_near(v.amt, inc)) up = v.amt;
+        else if (initM > 0 && v.amt > initM * _UPSELL_THR) { ip = initM; up = v.amt - initM; }
+        else ip = v.amt;
+        I[v.b] += ip; U[v.b] += up;
+        if (ip) _add(Im, v.ym, v.b, ip);
+        if (up) _add(Um, v.ym, v.b, up);
+      }
+      const sum = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0));
+      const initRow: CustomerClassification = {
+        ...r,
+        classification: (r.paid_invoice_count >= 3 ? "active3plus" : "new") as TrackerClassification,
+        outstanding_total_usd: sum(I),
+        d0_30: Math.round(I[0]), d31_60: Math.round(I[1]), d61_90: Math.round(I[2]), d91_180: Math.round(I[3]), d180plus: Math.round(I[4]),
+        by_month: _rnd(Im),
+      };
+      r.outstanding_total_usd = sum(U);
+      r.d0_30 = Math.round(U[0]); r.d31_60 = Math.round(U[1]); r.d61_90 = Math.round(U[2]); r.d91_180 = Math.round(U[3]); r.d180plus = Math.round(U[4]);
+      r.by_month = _rnd(Um);
+      if (initRow.outstanding_total_usd > 0) _extra.push(initRow);
+    }
+    results.push(..._extra);
+    for (let i = results.length - 1; i >= 0; i--) if (results[i].classification === "upsell" && results[i].outstanding_total_usd <= 0) results.splice(i, 1);
   }
-  results.push(..._splitRows);
   return results.sort((a, b) => b.outstanding_total_usd - a.outstanding_total_usd);
 }
