@@ -448,3 +448,47 @@ export async function readOnboardingInitialSubs(): Promise<Map<string, Onboardin
 
   return map;
 }
+
+// ── Trackers export (one sheet tab per tracker classification) ──────────────
+export async function exportTrackersToSheets(
+  customers: import("./stripe").CustomerClassification[]
+): Promise<{ url: string; tabs: Record<string, number> }> {
+  const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
+  if (!sheetId) throw new Error("Missing GOOGLE_EXPORT_SHEET_ID env var.");
+  const auth = getAuth();
+  const sheets = google.sheets({ version: "v4", auth });
+  type Cust = import("./stripe").CustomerClassification;
+  const headers = ["Domain","Customer","CS Owner","Account","Subscription","Paid Invoices","Initial Sub/Month (USD)","Current Sub/Month (USD)","Increase %","Outstanding (USD)","0-30 D","31-60 D","61-90 D","91-180 D","180+ D"];
+  const defs: Array<[string, (c: Cust) => boolean]> = [
+    ["Tracker - Upsells Pending", c => c.classification === "upsell"],
+    ["Tracker - Onboarding Drop-offs", c => c.classification === "podo"],
+    ["Tracker - Active 3+", c => c.classification === "active3plus"],
+    ["Tracker - New (under 3 paid)", c => c.classification === "new"],
+    ["Tracker - Inactive Churned", c => c.classification === "churned"],
+    ["Tracker - Consolidated", () => true],
+  ];
+  const timestamp = new Date().toISOString().replace("T", " ").slice(0, 19);
+  const tabs: Record<string, number> = {};
+  for (const [tab, pred] of defs) {
+    const rows = customers
+      .filter(pred)
+      .sort((a, b) => (a.cs_email || "~").localeCompare(b.cs_email || "~") || b.outstanding_total_usd - a.outstanding_total_usd);
+    const data = rows.map(c => [
+      c.domain || c.customer_name, c.customer_name, c.cs_email, c.account,
+      c.subscription_active ? "Active" : "Inactive", c.paid_invoice_count,
+      c.initial_plan_usd > 0 ? c.initial_plan_usd : "", c.current_plan_usd > 0 ? c.current_plan_usd : "",
+      c.initial_plan_usd > 0 ? "+" + Math.round((c.current_plan_usd / c.initial_plan_usd - 1) * 100) + "%" : "",
+      c.outstanding_total_usd, c.d0_30, c.d31_60, c.d61_90, c.d91_180, c.d180plus,
+    ]);
+    const sum = (f: (c: Cust) => number) => rows.reduce((s, c) => s + f(c), 0);
+    const totals = ["TOTAL", rows.length + " customers", "", "", "", "", "", "", "", sum(c => c.outstanding_total_usd), sum(c => c.d0_30), sum(c => c.d31_60), sum(c => c.d61_90), sum(c => c.d91_180), sum(c => c.d180plus)];
+    await ensureTabExists(sheets, sheetId, tab);
+    await sheets.spreadsheets.values.clear({ spreadsheetId: sheetId, range: tab });
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: sheetId, range: `${tab}!A1`, valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[`Last updated: ${timestamp}`], [], headers, ...data, totals] },
+    });
+    tabs[tab] = rows.length;
+  }
+  return { url: `https://docs.google.com/spreadsheets/d/${sheetId}`, tabs };
+}
