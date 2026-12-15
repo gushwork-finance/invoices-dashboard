@@ -497,7 +497,7 @@ export async function exportTrackersToSheets(
 // ── Shared tracker cache (hidden tab in the export sheet) ───────────────────
 // Lets every serverless instance read the classified tracker data in ~2s instead of re-pulling Stripe.
 const TRACKER_CACHE_TAB = "_tracker_cache";
-const TRACKER_CACHE_VERSION = "v6";
+const TRACKER_CACHE_VERSION = "v7";
 
 export async function readTrackerCache(): Promise<{ customers: import("./stripe").CustomerClassification[]; ts: number } | null> {
   const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
