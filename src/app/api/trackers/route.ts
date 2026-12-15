@@ -102,6 +102,7 @@ export async function GET(req: NextRequest) {
         onboarding: c => c.classification === "podo"        && (c.domain === domainFilter || c.customer_id === domainFilter),
         churned:    c => c.classification === "churned"     && (c.domain === domainFilter || c.customer_id === domainFilter),
         active3plus:c => c.classification === "active3plus" && (c.domain === domainFilter || c.customer_id === domainFilter),
+ new:c => c.classification === "new" && (c.domain === domainFilter || c.customer_id === domainFilter),
         consolidated:c => c.domain === domainFilter         || c.customer_id === domainFilter,
       };
       for (const [tabKey, filterFn] of Object.entries(tabFilters)) {
@@ -120,6 +121,7 @@ export async function GET(req: NextRequest) {
     else if (tab === "onboarding")  filtered = customers.filter(c => c.classification === "podo");
     else if (tab === "churned")     filtered = customers.filter(c => c.classification === "churned");
     else if (tab === "active3plus") filtered = customers.filter(c => c.classification === "active3plus");
+ else if (tab === "new") filtered = customers.filter(c => c.classification === "new");
     // "consolidated" = all customers with outstanding
 
     const isUpsell = tab === "upsells";
