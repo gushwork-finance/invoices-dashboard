@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import type { CustomerMetaMap } from "./sheets";
 import { normDomain } from "./sheets";
+type OnbStatus = { byId: Map<string, string>; byDomain: Map<string, string> };
 export function getStripeClients() {
   const inKey = process.env.STRIPE_IN_SECRET_KEY;
   const usKey = process.env.STRIPE_US_SECRET_KEY;
@@ -976,7 +977,8 @@ const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as S
 export async function getOutstandingWithClassification(
   metaMap: CustomerMetaMap,
   initialSubMap: Map<string, { initialSub: number }>,
-  churnDomains: Set<string> = new Set()
+  _churnDomains: Set<string> = new Set(),
+  onbStatus: OnbStatus = { byId: new Map(), byDomain: new Map() }
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
   const _perAcct = async (s: Stripe, label: "India" | "US") => {
@@ -1008,11 +1010,11 @@ export async function getOutstandingWithClassification(
       const hasLiveSub = subMap.has(cid);
 const inf = infoAll.get(cid);
 const currentPlanUsd = hasLiveSub ? (subMap.get(cid) ?? 0) : (inf?.monthly ?? 0);
-      // Active unless: churn form filled, OR the subscription was canceled with no live sub and no paid service period still running.
-// Customers with no subscription at all (one-time / upfront invoices) are active.
-const _nowS = Date.now() / 1000;
-const _churnForm = churnDomains.has(normDomain(agg.domain ?? ""));
-const subscriptionActive = !_churnForm && (hasLiveSub || (inf?.coverEnd ?? 0) > _nowS || !canceledAll.has(cid));
+      // Status comes from the Customer Domain sheet (falling back to the Onboarding Tracker) - never assumed from Stripe.
+const rawStatus = (agg.customer_status || onbStatus.byId.get(cid) || onbStatus.byDomain.get(normDomain(agg.domain ?? "")) || "").trim();
+const _st = rawStatus.toLowerCase();
+const _isDropOff = _st.includes("drop off");
+const subscriptionActive = !(_st === "churned" || _st === "inactive" || _isDropOff);
       const domain = (agg.domain ?? "").toLowerCase().trim();
       const initialInfo = domain ? initialSubMap.get(domain) : undefined;
       const initialPlanUsd = initialInfo?.initialSub ?? 0;
@@ -1020,7 +1022,7 @@ const subscriptionActive = !_churnForm && (hasLiveSub || (inf?.coverEnd ?? 0) > 
       let classification: TrackerClassification;
       if (!subscriptionActive) {
       // Only canceled subscriptions are inactive: <=3 paid = PODO, else churned
-      classification = paidCount <= 3 ? "podo" : "churned";
+      classification = _isDropOff ? "podo" : "churned";
     } else if (initialPlanUsd > 0 && currentPlanUsd > initialPlanUsd * _UPSELL_THR) {
         classification = "upsell";
       } else {
@@ -1035,7 +1037,7 @@ const subscriptionActive = !_churnForm && (hasLiveSub || (inf?.coverEnd ?? 0) > 
         domain: agg.domain,
         cs_email: agg.cs_email,
         currency: agg.currency,
-        customer_status: agg.customer_status,
+        customer_status: rawStatus,
         subscription_active: subscriptionActive,
         paid_invoice_count: paidCount,
         current_plan_usd: Math.round(currentPlanUsd),
