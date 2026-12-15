@@ -873,12 +873,13 @@ async function _fetchActivePlanMap(stripe: Stripe): Promise<Map<string, number>>
   let hasMore = true;
   while (hasMore) {
     const page = await stripe.subscriptions.list({
-      status: "active",
+      status: "all",
       limit: 100,
       ...(startingAfter ? { starting_after: startingAfter } : {}),
     });
     for (const sub of page.data) {
-      const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as Stripe.Customer)?.id ?? "";
+      if (sub.status === "canceled") continue;
+const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as Stripe.Customer)?.id ?? "";
       if (!cid) continue;
       const currency = (sub.currency ?? "usd").toUpperCase();
       const total = sub.items.data.reduce((s, item) => s + ((item.price?.unit_amount ?? 0) / 100) * (item.quantity ?? 1), 0);
