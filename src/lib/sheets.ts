@@ -496,7 +496,7 @@ export async function exportTrackersToSheets(
 // ── Shared tracker cache (hidden tab in the export sheet) ───────────────────
 // Lets every serverless instance read the classified tracker data in ~2s instead of re-pulling Stripe.
 const TRACKER_CACHE_TAB = "_tracker_cache";
-const TRACKER_CACHE_VERSION = "v2";
+const TRACKER_CACHE_VERSION = "v3";
 
 export async function readTrackerCache(): Promise<{ customers: import("./stripe").CustomerClassification[]; ts: number } | null> {
   const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
@@ -529,4 +529,28 @@ export async function writeTrackerCache(customers: import("./stripe").CustomerCl
     spreadsheetId: sheetId, range: `${TRACKER_CACHE_TAB}!A1`, valueInputOption: "RAW",
     requestBody: { values },
   });
+}
+
+
+// ── Churn form (Plan Changes tracker › Churned tab) ─────────────────────────
+// A domain listed there has filled the churn form, so the customer is treated as inactive
+// even if it was billed upfront or has no subscription.
+export function normDomain(d: string): string {
+  return (d ?? "").toLowerCase().trim().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+}
+
+export async function readChurnFormDomains(): Promise<Set<string>> {
+  const out = new Set<string>();
+  const sheetId = process.env.GOOGLE_CHURN_SHEET_ID ?? "11XUP_w6GCosTPhVKlg8VjLNSNUGGCqAm7UrDsoqmSgM";
+  try {
+    const sheets = google.sheets({ version: "v4", auth: getAuth() });
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: "Churned!A3:A1000" });
+    for (const r of (res.data.values ?? []) as string[][]) {
+      const d = normDomain(String(r[0] ?? ""));
+      if (d) out.add(d);
+    }
+  } catch (e) {
+    console.warn("[readChurnFormDomains] could not read the churn tracker sheet:", e);
+  }
+  return out;
 }
