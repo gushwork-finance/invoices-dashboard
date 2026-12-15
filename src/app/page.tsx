@@ -371,7 +371,7 @@ function CustomerTrackerModal({domain,name,onClose,data,loading,allInvoices}:{do
   const bktOrder=['0-30','31-60','61-90','90-180','180+'];
   const custInvs=allInvoices.filter(inv=>inv.domain===domain||inv.customer_name===name);
   const totalOut=custInvs.reduce((s,inv)=>s+inv.amount_usd,0);
-  const TAB_LABELS:Record<string,string>={upsells:'Upsells Pending',onboarding:'Onboarding Drop-offs',active3plus:'Active 3+ Invoices',churned:'Churned / Inactive',consolidated:'Consolidated'};
+  const TAB_LABELS:Record<string,string>={upsells:'Upsells Pending',onboarding:'Onboarding Drop-offs',active3plus:'Active 3+ Invoices',new:'New (<3 paid)',churned:'Churned / Inactive',consolidated:'Consolidated'};
   const presentTabs=data?Object.entries(data).filter(([,v])=>v.rows.length>0):[];
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={onClose}>
@@ -491,7 +491,7 @@ export default function Dashboard() {
 
   // ── Plan Changes: view mode + revenue month-over-month state ──────────────
   const [planViewMode, setPlanViewMode] = useState<"tier" | "revenue">("tier");
-  const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"churned"|"consolidated">("upsells");
+  const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"new"|"churned"|"consolidated">("upsells");
   const [trackerData, setTrackerData] = useState<{headers:string[],rows:string[][]}>({headers:[],rows:[]});
   const [trackerLoading, setTrackerLoading] = useState(false);
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
@@ -3124,13 +3124,13 @@ export default function Dashboard() {
       {activeTab === "trackers" && (
         <div style={{padding:"4px 0 16px"}}>
           <div style={{display:"flex",gap:0,borderBottom:"1px solid #e2e8f0",marginBottom:20,flexWrap:"wrap"}}>
-            {(["upsells","onboarding","active3plus","churned","consolidated"] as const).map((t) => (
+            {(["upsells","onboarding","active3plus","new","churned","consolidated"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTrackerSubTab(t)}
                 style={{padding:"9px 18px",borderRadius:0,border:"none",borderBottom:trackerSubTab===t?"2px solid #334155":"2px solid transparent",marginBottom:-1,cursor:"pointer",fontWeight:trackerSubTab===t?600:400,background:"transparent",color:trackerSubTab===t?"#1e293b":"#64748b",fontSize:13}}
               >
-                {t==="upsells" ? "🔼 Upsells Pending" : t==="onboarding" ? "🚪 Onboarding Drop-offs" : t==="active3plus" ? "✅ Active 3+ Invoices" : t==="churned" ? "❌ Inactive – Churned" : "📊 Consolidated"}
+                {t==="upsells" ? "🔼 Upsells Pending" : t==="onboarding" ? "🚪 Onboarding Drop-offs" : t==="active3plus" ? "✅ Active 3+ Invoices" : t==="new" ? "🌱 New (<3 paid)" : t==="churned" ? "❌ Inactive – Churned" : "📊 Consolidated"}
               </button>
             ))}
           </div>
@@ -3148,7 +3148,7 @@ const aI=[hdrs.findIndex(h=>h.includes('0–0')||h.includes('0-')),hdrs.findInde
 const kp={d30:0,d60:0,d90:0,d180:0,d180p:0,tot:0};
 trackerData.rows.forEach(r=>{if(aI[0]>=0)kp.d30+=pA(r[aI[0]]);if(aI[1]>=0)kp.d60+=pA(r[aI[1]]);if(aI[2]>=0)kp.d90+=pA(r[aI[2]]);if(aI[3]>=0)kp.d180+=pA(r[aI[3]]);if(aI[4]>=0)kp.d180p+=pA(r[aI[4]]);if(tI>=0)kp.tot+=pA(r[tI]);});
 const fD=(n:number)=>n>0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$0';
-const defs:{[k:string]:string}={upsells:'Genuine upsells auto-detected from Stripe — billing increase >5% above initial contract value',onboarding:'Status = Post Onboarding Drop Off or blank — onboarded customers whose original invoice remains unpaid.',active3plus:'Status = Active AND invoice count ≥ 3 — active customers with 3 or more pending invoices.',churned:'Status = Churned / Inactive / Post Onboarding Drop Off — departed customers with outstanding amounts still pending.',consolidated:'All customers with pending invoices, grouped by CS Owner.'};
+const defs:{[k:string]:string}={upsells:'Genuine upsells auto-detected from Stripe — billing increase >5% above initial contract value',onboarding:'Canceled Stripe subscription with 3 or fewer paid invoices — dropped off early. Active customers are never listed here.',active3plus:'Active subscription (anything not canceled) with 3 or more paid invoices and no genuine upsell.',new:'Active subscription with fewer than 3 paid invoices and no genuine upsell — new customers still ramping up.',churned:'Canceled Stripe subscription with more than 3 paid invoices — departed customers with outstanding amounts still pending.',consolidated:'All customers with pending invoices, grouped by CS Owner.'};
 const sBadge=(s:string)=>{const mp:{[k:string]:[string,string]}={'Active':['rgba(34,197,94,.12)','#16a34a'],'Churned':['rgba(239,68,68,.12)','#dc2626'],'Inactive':['rgba(100,116,139,.12)','#64748b'],'Post Onboarding Drop Off':['rgba(234,179,8,.12)','#ca8a04']};const [bg,c]=mp[s]||['rgba(100,116,139,.1)','#94a3b8'];const lbl=s==='Post Onboarding Drop Off'?'Drop-off':s||'—';return <span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:bg,color:c,whiteSpace:'nowrap',display:'inline-block',fontWeight:500}}>{lbl}</span>;};
 const AC=['#b45309','#b45309','#c2410c','#dc2626','#991b1b'];
 return(<>
