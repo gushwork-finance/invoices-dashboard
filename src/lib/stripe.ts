@@ -8,8 +8,8 @@ export function getStripeClients() {
       "Missing Stripe keys. Set STRIPE_IN_SECRET_KEY and STRIPE_US_SECRET_KEY."
     );
   return {
-    india: new Stripe(inKey, { apiVersion: "2024-04-10" }),
-    us:    new Stripe(usKey, { apiVersion: "2024-04-10" }),
+    india: new Stripe(inKey, { apiVersion: "2024-04-10", maxNetworkRetries: 6 }),
+    us:    new Stripe(usKey, { apiVersion: "2024-04-10", maxNetworkRetries: 6 }),
   };
 }
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -889,7 +889,7 @@ async function _fetchPaidCountsFor(stripe: Stripe, ids: string[]): Promise<Map<s
       map.set(cid, count);
     }
   };
-  await Promise.all(Array.from({ length: 8 }, () => worker()));
+  await Promise.all(Array.from({ length: 3 }, () => worker()));
   return map;
 }
 
