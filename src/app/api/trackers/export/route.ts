@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readCustomerMetadata, readOnboardingInitialSubs, exportTrackersToSheets } from "@/lib/sheets";
+import { readCustomerMetadata, readOnboardingInitialSubs, exportTrackersToSheets, readChurnFormDomains } from "@/lib/sheets";
 import { getOutstandingWithClassification } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   try {
     const [metaMap, initialSubMap] = await Promise.all([readCustomerMetadata(), readOnboardingInitialSubs()]);
-    const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
+    const customers = await getOutstandingWithClassification(metaMap, initialSubMap, await readChurnFormDomains());
     const result = await exportTrackersToSheets(customers);
     return NextResponse.json(result);
   } catch (err: unknown) {
