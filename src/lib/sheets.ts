@@ -497,7 +497,7 @@ export async function exportTrackersToSheets(
 // ── Shared tracker cache (hidden tab in the export sheet) ───────────────────
 // Lets every serverless instance read the classified tracker data in ~2s instead of re-pulling Stripe.
 const TRACKER_CACHE_TAB = "_tracker_cache";
-const TRACKER_CACHE_VERSION = "v3";
+const TRACKER_CACHE_VERSION = "v4";
 
 export async function readTrackerCache(): Promise<{ customers: import("./stripe").CustomerClassification[]; ts: number } | null> {
   const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
@@ -579,4 +579,35 @@ export async function readOnboardingStatuses(): Promise<{ byId: Map<string, stri
     console.warn("[readOnboardingStatuses] could not read the onboarding tracker:", e);
   }
   return { byId, byDomain };
+}
+
+
+// ── Upsell / Churn tracker (Plan Changes tracker sheet): Churned, PODO, Upsells, Downgrades tabs ──
+// Each map is keyed by Stripe customer ID and by normalised domain; the value is the month / effective date filed.
+export interface PlanTracker { churn: Map<string, string>; podo: Map<string, string>; upsell: Map<string, string>; downgrade: Map<string, string>; }
+
+export async function readPlanChangesTracker(): Promise<PlanTracker> {
+  const out: PlanTracker = { churn: new Map(), podo: new Map(), upsell: new Map(), downgrade: new Map() };
+  const sheetId = process.env.GOOGLE_CHURN_SHEET_ID ?? "11XUP_w6GCosTPhVKlg8VjLNSNUGGCqAm7UrDsoqmSgM";
+  try {
+    const sheets = google.sheets({ version: "v4", auth: getAuth() });
+    const res = await sheets.spreadsheets.values.batchGet({
+      spreadsheetId: sheetId,
+      ranges: ["Churned!A3:S2000", "PODO!A3:S2000", "Upsells!A3:K2000", "Downgrades!A3:G2000"],
+    });
+    const vr = res.data.valueRanges ?? [];
+    const put = (m: Map<string, string>, domain: unknown, ids: unknown, val: unknown) => {
+      const v = String(val ?? "").trim() || "filed";
+      const d = normDomain(String(domain ?? ""));
+      if (d) m.set(d, v);
+      for (const id of String(ids ?? "").split(/[,;\s]+/)) if (id.startsWith("cus_")) m.set(id, v);
+    };
+    for (const r of (vr[0]?.values ?? []) as string[][]) put(out.churn, r[0], r[6], r[18]);
+    for (const r of (vr[1]?.values ?? []) as string[][]) put(out.podo, r[0], r[6], r[18]);
+    for (const r of (vr[2]?.values ?? []) as string[][]) put(out.upsell, r[2], r[10], r[1]);
+    for (const r of (vr[3]?.values ?? []) as string[][]) put(out.downgrade, r[0], r[1], r[6]);
+  } catch (e) {
+    console.warn("[readPlanChangesTracker] could not read the Upsell/Churn tracker:", e);
+  }
+  return out;
 }
