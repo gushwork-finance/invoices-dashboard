@@ -465,6 +465,7 @@ export async function exportTrackersToSheets(
     ["Tracker - Active 3+", c => c.classification === "active3plus"],
     ["Tracker - New (under 3 paid)", c => c.classification === "new"],
     ["Tracker - Inactive Churned", c => c.classification === "churned"],
+["Tracker - Not in Onboarding Tracker", c => c.classification === "unmapped"],
     ["Tracker - Consolidated", () => true],
   ];
   const timestamp = new Date().toISOString().replace("T", " ").slice(0, 19);
