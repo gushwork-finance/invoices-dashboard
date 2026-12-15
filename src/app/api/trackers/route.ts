@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { readCustomerMetadata, readOnboardingInitialSubs } from "@/lib/sheets";
 import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
-// ── Stale-while-revalidate cache (15-min TTL) ──────────────────────────────
+// ── Stale-while-revalidate cache (24-hour TTL) ─────────────────────────────
 // Serves stale data instantly; refreshes in background when TTL expires.
-// User never waits after cold start. Next request picks up fresh data.
+// User never waits after cold start. Data refreshes once per day from Stripe.
 interface CacheEntry { customers: CustomerClassification[]; ts: number; }
 let _cache: CacheEntry | null = null;
 let _refreshing = false;
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 async function _fetchFresh(): Promise<CustomerClassification[]> {
   const [metaMap, initialSubMap] = await Promise.all([
@@ -89,6 +89,9 @@ export async function GET(req: NextRequest) {
     const tab = req.nextUrl.searchParams.get("tab") || "consolidated";
     const domainFilter = req.nextUrl.searchParams.get("domain")?.toLowerCase();
 
+    const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
+    if (forceRefresh) { _cache = null; _refreshing = false; }
+
     const customers = await getCustomers();
 
     // Domain filter — return all tabs for customer popup
@@ -120,10 +123,12 @@ export async function GET(req: NextRequest) {
     // "consolidated" = all customers with outstanding
 
     const isUpsell = tab === "upsells";
-    return NextResponse.json({
+    const res = NextResponse.json({
       headers: isUpsell ? HEADERS_UPSELL : HEADERS_BASE,
       rows: filtered.map(c => isUpsell ? toUpsellRow(c) : toRow(c)),
     });
+    res.headers.set("Cache-Control", "s-maxage=86400, stale-while-revalidate=3600");
+    return res;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: msg }, { status: 500 });
