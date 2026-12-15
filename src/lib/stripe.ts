@@ -999,7 +999,7 @@ async function _fetchOpenInvList(stripe: Stripe): Promise<Map<string, { amt: num
         const la = Math.abs(ln.amount ?? 0);
         _tot += la;
         const txt = (ln.description ?? "") + " " + ((ln as unknown as { price?: { nickname?: string | null } }).price?.nickname ?? "");
-        if (/\b(meta|ads?|ad spend|crm|dev agent|backlinks?|sdr|email marketing)\b/i.test(txt)) _hit += la;
+        if (/\b(meta|ads?|ad spend|crm|dev agent|backlinks?|sdr|email marketing|additional|add-on|add on|extra|upgrade|upsell)\b/i.test(txt)) _hit += la;
       }
       const upf = _tot > 0 && _hit > 0 ? _hit / _tot : -1;
       arr.push({ amt, b, ym, upf });
