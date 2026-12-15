@@ -3144,7 +3144,7 @@ const pA=(v:any)=>{if(!v&&v!==0)return 0;const n=parseFloat(v.toString().replace
 const DR=AR.filter(r=>{const f=(r[0]??'').toString().trim();return!f.startsWith('►')&&!f.toLowerCase().includes('subtotal')&&f!=='';});
 const hdrs=trackerData.headers;
 const tI=Math.max(hdrs.findIndex(h=>h.includes('Outstanding')),hdrs.findIndex(h=>h.includes('Total')));
-const aI=[hdrs.findIndex(h=>h.includes('0–0')||h.includes('0-')),hdrs.findIndex(h=>h.includes('31–')||h.includes('31-')),hdrs.findIndex(h=>h.includes('61–')||h.includes('61-')),hdrs.findIndex(h=>h.includes('91–')||h.includes('91-')),hdrs.findIndex(h=>h.includes('180+'))];
+const aI=[hdrs.findIndex(h=>/^0[–-]/.test(h)),hdrs.findIndex(h=>h.includes('31–')||h.includes('31-')),hdrs.findIndex(h=>h.includes('61–')||h.includes('61-')),hdrs.findIndex(h=>h.includes('91–')||h.includes('91-')),hdrs.findIndex(h=>h.includes('180+'))];
 const kp={d30:0,d60:0,d90:0,d180:0,d180p:0,tot:0};
 trackerData.rows.forEach(r=>{if(aI[0]>=0)kp.d30+=pA(r[aI[0]]);if(aI[1]>=0)kp.d60+=pA(r[aI[1]]);if(aI[2]>=0)kp.d90+=pA(r[aI[2]]);if(aI[3]>=0)kp.d180+=pA(r[aI[3]]);if(aI[4]>=0)kp.d180p+=pA(r[aI[4]]);if(tI>=0)kp.tot+=pA(r[tI]);});
 const fD=(n:number)=>n>0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$0';
@@ -3163,9 +3163,10 @@ return(<>
 <div style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:6,padding:'8px 14px',marginBottom:14,fontSize:12,color:'#475569'}}>
 <b style={{color:'#0f172a'}}>Definition: </b>{defs[trackerSubTab]||''}
 </div>
+<div style={{display:'flex',gap:6,marginBottom:8}}><button onClick={()=>setExpandedCSMs(new Set(trackerData.rows.map(r=>(r[2]??'').toString())))} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>▼ Expand all</button><button onClick={()=>setExpandedCSMs(new Set())} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>▶ Collapse all</button></div>
 <div style={{overflowX:'auto',borderRadius:10,border:'1px solid #e2e8f0',boxShadow:'0 1px 4px rgba(0,0,0,0.05)'}}>
-<table style={{borderCollapse:'collapse',width:'100%',fontSize:12,minWidth:650}}>
-<thead><tr>{hdrs.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'5px 6px',textAlign:(i>=2?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
+<table style={{borderCollapse:'collapse',width:'auto',fontSize:12}}>
+<thead><tr>{hdrs.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'5px 6px',textAlign:((aI.includes(i)||i===tI)?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
 <tbody>
 {(()=>{
 const csmIdx=2;
