@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import type { CustomerMetaMap } from "./sheets";
+import { normDomain } from "./sheets";
 export function getStripeClients() {
   const inKey = process.env.STRIPE_IN_SECRET_KEY;
   const usKey = process.env.STRIPE_US_SECRET_KEY;
@@ -870,7 +871,7 @@ async function _fetchPaidCounts(stripe: Stripe): Promise<Map<string, number>> {
 }
 
 // Paid-invoice count for only the given customers (far fewer Stripe calls than listing every paid invoice).
-async function _fetchPaidCountsFor(stripe: Stripe, ids: string[]): Promise<Map<string, number>> {
+async function _fetchPaidCountsFor(stripe: Stripe, ids: string[], info?: Map<string, { coverEnd: number; monthly: number }>): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   let next = 0;
   const worker = async () => {
@@ -882,6 +883,27 @@ async function _fetchPaidCountsFor(stripe: Stripe, ids: string[]): Promise<Map<s
       while (hasMore) {
         const page = await stripe.invoices.list({ customer: cid, status: "paid", limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
         count += page.data.length;
+if (info) {
+  for (const inv of page.data) {
+    // Monthly-equivalent value = each line's amount divided by the months in its service period,
+    // so an upfront 12-month invoice is compared with the onboarding MRR on a like-for-like basis.
+    const cur = (inv.currency ?? "usd").toUpperCase();
+    let monthly = 0, cover = 0;
+    for (const ln of inv.lines?.data ?? []) {
+      const ps = ln.period?.start ?? 0, pe = ln.period?.end ?? 0;
+      cover = Math.max(cover, pe);
+      const months = Math.max(1, Math.round((pe - ps) / (86400 * 30.44)));
+      const amt = (ln.amount ?? 0) / 100;
+      monthly += (cur === "INR" ? amt / _INR_USD : amt) / months;
+    }
+    const prev = info.get(cid);
+    if (!prev) info.set(cid, { coverEnd: cover, monthly });
+    else {
+      prev.coverEnd = Math.max(prev.coverEnd, cover);
+      if (prev.monthly <= 0 && monthly > 0) prev.monthly = monthly;
+    }
+  }
+}
         hasMore = page.has_more;
         startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
         if (!page.data.length) hasMore = false;
@@ -925,7 +947,7 @@ async function _fetchOpenMonths(stripe: Stripe): Promise<Map<string, Record<stri
   return out;
 }
 
-async function _fetchActivePlanMap(stripe: Stripe): Promise<Map<string, number>> {
+async function _fetchActivePlanMap(stripe: Stripe, canceled?: Set<string>): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   let startingAfter: string | undefined;
   let hasMore = true;
@@ -936,11 +958,11 @@ async function _fetchActivePlanMap(stripe: Stripe): Promise<Map<string, number>>
       ...(startingAfter ? { starting_after: startingAfter } : {}),
     });
     for (const sub of page.data) {
-      if (sub.status === "canceled") continue;
+      if (sub.status === "canceled") { const c0 = typeof sub.customer === "string" ? sub.customer : (sub.customer as Stripe.Customer)?.id ?? ""; if (c0) canceled?.add(c0); continue; }
 const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as Stripe.Customer)?.id ?? "";
       if (!cid) continue;
       const currency = (sub.currency ?? "usd").toUpperCase();
-      const total = sub.items.data.reduce((s, item) => s + ((item.price?.unit_amount ?? 0) / 100) * (item.quantity ?? 1), 0);
+      const total = sub.items.data.reduce((s, item) => { const rc = item.price?.recurring; const ic = rc?.interval_count ?? 1; const f = rc?.interval === "year" ? 1 / (12 * ic) : rc?.interval === "week" ? 52 / 12 / ic : rc?.interval === "day" ? 30 / ic : 1 / ic; return s + ((item.price?.unit_amount ?? 0) / 100) * (item.quantity ?? 1) * f; }, 0);
       const planUsd = currency === "INR" ? total / _INR_USD : total;
       map.set(cid, (map.get(cid) ?? 0) + planUsd);
     }
@@ -953,20 +975,25 @@ const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as S
 
 export async function getOutstandingWithClassification(
   metaMap: CustomerMetaMap,
-  initialSubMap: Map<string, { initialSub: number }>
+  initialSubMap: Map<string, { initialSub: number }>,
+  churnDomains: Set<string> = new Set()
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
   const _perAcct = async (s: Stripe, label: "India" | "US") => {
     const open = await _fetchOpenAggs(s, label, metaMap);
-    const subs = await _fetchActivePlanMap(s);
+    const canceled = new Set<string>();
+    const info = new Map<string, { coverEnd: number; monthly: number }>();
+    const subs = await _fetchActivePlanMap(s, canceled);
     const months = await _fetchOpenMonths(s);
-    const paid = await _fetchPaidCountsFor(s, [...open.keys()]);
-    return { open, subs, months, paid };
+    const paid = await _fetchPaidCountsFor(s, [...open.keys()], info);
+    return { open, subs, months, paid, canceled, info };
   };
   const [_I, _U] = await Promise.all([_perAcct(india, "India"), _perAcct(us, "US")]);
   const indiaOpen = _I.open, usOpen = _U.open, indiaSubs = _I.subs, usSubs = _U.subs;
   const indiaMonths = _I.months, usMonths = _U.months, indiaPaid = _I.paid, usPaid = _U.paid;
   const monthsAll = new Map<string, Record<string, number[]>>([...indiaMonths, ...usMonths]);
+  const canceledAll = new Set<string>([..._I.canceled, ..._U.canceled]);
+  const infoAll = new Map<string, { coverEnd: number; monthly: number }>([..._I.info, ..._U.info]);
 
   const results: CustomerClassification[] = [];
 
@@ -978,8 +1005,14 @@ export async function getOutstandingWithClassification(
   for (const [, openMap, paidMap, subMap] of pairs) {
     for (const [cid, agg] of openMap) {
       const paidCount = paidMap.get(cid) ?? 0;
-      const currentPlanUsd = subMap.get(cid) ?? 0;
-      const subscriptionActive = subMap.has(cid);
+      const hasLiveSub = subMap.has(cid);
+const inf = infoAll.get(cid);
+const currentPlanUsd = hasLiveSub ? (subMap.get(cid) ?? 0) : (inf?.monthly ?? 0);
+      // Active unless: churn form filled, OR the subscription was canceled with no live sub and no paid service period still running.
+// Customers with no subscription at all (one-time / upfront invoices) are active.
+const _nowS = Date.now() / 1000;
+const _churnForm = churnDomains.has(normDomain(agg.domain ?? ""));
+const subscriptionActive = !_churnForm && (hasLiveSub || (inf?.coverEnd ?? 0) > _nowS || !canceledAll.has(cid));
       const domain = (agg.domain ?? "").toLowerCase().trim();
       const initialInfo = domain ? initialSubMap.get(domain) : undefined;
       const initialPlanUsd = initialInfo?.initialSub ?? 0;
