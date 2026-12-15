@@ -1580,7 +1580,7 @@ export default function Dashboard() {
 
   async function doExport() {
     setExp(true); setMsg(null);
-    try { const r = await fetch("/api/export", { method: "POST" }); const j = await r.json(); if (j.error) throw new Error(j.error); setMsg("✓ Exported to Sheets"); }
+    try { const r = await fetch("/api/export", { method: "POST" }); const j = await r.json(); if (j.error) throw new Error(j.error); setMsg("Outstanding exported. Exporting trackers..."); const r2 = await fetch("/api/trackers/export", { method: "POST" }); const j2 = await r2.json(); if (j2.error) throw new Error("Trackers: " + j2.error); setMsg("✓ Exported Outstanding + Trackers to Sheets"); }
     catch (e: unknown) { setMsg(`Export error: ${e instanceof Error ? e.message : "failed"}`); }
     finally { setExp(false); }
   }
