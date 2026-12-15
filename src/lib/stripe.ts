@@ -768,7 +768,7 @@ export async function getPlanSnapshots(
 
 // ── Outstanding with Classification (Trackers rebuild) ──────────────────────────
 
-export type TrackerClassification = "upsell" | "podo" | "churned" | "active3plus";
+export type TrackerClassification = "upsell" | "podo" | "churned" | "active3plus" | "new";
 
 export interface CustomerClassification {
   customer_id: string;
@@ -934,8 +934,8 @@ export async function getOutstandingWithClassification(
     } else if (initialPlanUsd > 0 && currentPlanUsd > initialPlanUsd * _UPSELL_THR) {
         classification = "upsell";
       } else {
-        classification = "active3plus";
-      }
+      classification = paidCount >= 3 ? "active3plus" : "new";
+    }
 
       const totalUsd = agg.d0_30 + agg.d31_60 + agg.d61_90 + agg.d91_180 + agg.d180plus;
       results.push({
