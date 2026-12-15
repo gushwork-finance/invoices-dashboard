@@ -789,6 +789,8 @@ export interface CustomerClassification {
   d91_180: number;
   d180plus: number;
   classification: TrackerClassification;
+  /** Outstanding USD by invoice month (YYYY-MM): [0-30, 31-60, 61-90, 91-180, 180+] */
+  by_month: Record<string, number[]>;
 }
 
 const _INR_USD = 95;
@@ -867,6 +869,62 @@ async function _fetchPaidCounts(stripe: Stripe): Promise<Map<string, number>> {
   return map;
 }
 
+// Paid-invoice count for only the given customers (far fewer Stripe calls than listing every paid invoice).
+async function _fetchPaidCountsFor(stripe: Stripe, ids: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  let next = 0;
+  const worker = async () => {
+    while (next < ids.length) {
+      const cid = ids[next++];
+      let count = 0;
+      let startingAfter: string | undefined;
+      let hasMore = true;
+      while (hasMore) {
+        const page = await stripe.invoices.list({ customer: cid, status: "paid", limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+        count += page.data.length;
+        hasMore = page.has_more;
+        startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+        if (!page.data.length) hasMore = false;
+      }
+      map.set(cid, count);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, () => worker()));
+  return map;
+}
+
+// Open-invoice outstanding per customer, split by invoice-creation month (YYYY-MM) and aging bucket.
+async function _fetchOpenMonths(stripe: Stripe): Promise<Map<string, Record<string, number[]>>> {
+  const out = new Map<string, Record<string, number[]>>();
+  const now = Date.now() / 1000;
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.invoices.list({ status: "open", limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+    for (const inv of page.data) {
+      const cid = typeof inv.customer === "string" ? inv.customer : (inv.customer as Stripe.Customer)?.id ?? "";
+      if (!cid) continue;
+      const amountDue = (inv.amount_due ?? 0) / 100;
+      if (amountDue <= 0) continue;
+      const cur = (inv.currency ?? "usd").toUpperCase();
+      const usd = cur === "INR" ? amountDue / _INR_USD : amountDue;
+      const dueTs = inv.due_date ?? inv.created;
+      const daysOver = Math.floor((now - dueTs) / 86400);
+      const bi = daysOver <= 30 ? 0 : daysOver <= 60 ? 1 : daysOver <= 90 ? 2 : daysOver <= 180 ? 3 : 4;
+      const month = new Date(inv.created * 1000).toISOString().slice(0, 7);
+      const rec = out.get(cid) ?? {};
+      const arr = rec[month] ?? [0, 0, 0, 0, 0];
+      arr[bi] += usd;
+      rec[month] = arr;
+      out.set(cid, rec);
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return out;
+}
+
 async function _fetchActivePlanMap(stripe: Stripe): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   let startingAfter: string | undefined;
@@ -898,18 +956,19 @@ export async function getOutstandingWithClassification(
   initialSubMap: Map<string, { initialSub: number }>
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
-  const [
-    indiaOpen, usOpen,
-    indiaPaid, usPaid,
-    indiaSubs, usSubs,
-  ] = await Promise.all([
+  const [indiaOpen, usOpen, indiaSubs, usSubs, indiaMonths, usMonths] = await Promise.all([
     _fetchOpenAggs(india, "India", metaMap),
     _fetchOpenAggs(us, "US", metaMap),
-    _fetchPaidCounts(india),
-    _fetchPaidCounts(us),
     _fetchActivePlanMap(india),
     _fetchActivePlanMap(us),
+    _fetchOpenMonths(india),
+    _fetchOpenMonths(us),
   ]);
+  const [indiaPaid, usPaid] = await Promise.all([
+    _fetchPaidCountsFor(india, [...indiaOpen.keys()]),
+    _fetchPaidCountsFor(us, [...usOpen.keys()]),
+  ]);
+  const monthsAll = new Map<string, Record<string, number[]>>([...indiaMonths, ...usMonths]);
 
   const results: CustomerClassification[] = [];
 
@@ -956,8 +1015,9 @@ export async function getOutstandingWithClassification(
         d61_90: Math.round(agg.d61_90),
         d91_180: Math.round(agg.d91_180),
         d180plus: Math.round(agg.d180plus),
-        classification,
-      });
+classification,
+by_month: monthsAll.get(cid) ?? {},
+});
     }
   }
 
