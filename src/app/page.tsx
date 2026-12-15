@@ -498,6 +498,10 @@ export default function Dashboard() {
   const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
   const [customerModalLoading, setCustomerModalLoading] = useState(false);
   const [expandedCSMs, setExpandedCSMs] = useState<Set<string>>(new Set());
+const [trackerRowMonths, setTrackerRowMonths] = useState<Record<string, number[]>[]>([]);
+/** Selected "YYYY-MM" invoice-creation months for the Trackers tab. Empty = all months. */
+const [trackerMonthsF, setTrackerMonthsF] = useState<Set<string>>(new Set());
+const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
   /** Months selected as columns for the revenue view — NOT empty-means-all like planMonthsF; defaults to the 2 most recent months once data loads. */
   const [revenueMonthsF, setRevenueMonthsF] = useState<Set<string>>(new Set());
   const [revenueMonthPickerOpen, setRevenueMonthPickerOpen] = useState(false);
@@ -599,7 +603,7 @@ export default function Dashboard() {
       setTrackerLoading(true);
       fetch('/api/trackers?tab=' + trackerSubTab)
         .then(r => r.json())
-        .then((d: {headers:string[],rows:string[][]}) => { setTrackerData(d); setTrackerLoading(false); })
+        .then((d: {headers:string[],rows:string[][],rowMonths?:Record<string, number[]>[]}) => { setTrackerData({headers:d.headers,rows:d.rows}); setTrackerRowMonths(d.rowMonths ?? []); setTrackerLoading(false); })
         .catch(() => setTrackerLoading(false));
     }
   }, [activeTab, trackerSubTab]);
@@ -3139,21 +3143,25 @@ export default function Dashboard() {
           ) : trackerData.headers.length === 0 ? (
             <div style={{padding:32,textAlign:"center",color:"#888"}}>No data found.</div>
           ) : (()=>{
-const AR=[trackerData.headers,...trackerData.rows];
+const AR=[trackerData.headers];
 const pA=(v:any)=>{if(!v&&v!==0)return 0;const n=parseFloat(v.toString().replace(/[$,]/g,''));return isNaN(n)?0:n;};
 const DR=AR.filter(r=>{const f=(r[0]??'').toString().trim();return!f.startsWith('►')&&!f.toLowerCase().includes('subtotal')&&f!=='';});
 const hdrs=trackerData.headers;
 const tI=Math.max(hdrs.findIndex(h=>h.includes('Outstanding')),hdrs.findIndex(h=>h.includes('Total')));
 const aI=[hdrs.findIndex(h=>/^0[–-]/.test(h)),hdrs.findIndex(h=>h.includes('31–')||h.includes('31-')),hdrs.findIndex(h=>h.includes('61–')||h.includes('61-')),hdrs.findIndex(h=>h.includes('91–')||h.includes('91-')),hdrs.findIndex(h=>h.includes('180+'))];
+const rm=trackerRowMonths;
+const tMonths:string[]=Array.from(new Set(rm.flatMap(m=>Object.keys(m||{})))).sort().reverse();
+const mLbl=(k:string)=>{const [y,m]=k.split('-');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m)-1]+' '+y;};
+const TDrows:string[][]=(trackerMonthsF.size===0||rm.length!==trackerData.rows.length)?trackerData.rows:trackerData.rows.map((r,i)=>{const mm=rm[i]||{};const sums=[0,0,0,0,0];trackerMonthsF.forEach(k=>{const b=mm[k];if(b)for(let j=0;j<5;j++)sums[j]+=b[j]||0;});const tot=sums.reduce((a,b)=>a+b,0);if(tot<=0)return null;const nr=[...r];aI.forEach((ai,j)=>{if(ai>=0)nr[ai]=sums[j]>0?'$'+Math.round(sums[j]).toLocaleString('en-US'):'$0';});if(tI>=0)nr[tI]='$'+Math.round(tot).toLocaleString('en-US');return nr;}).filter((r):r is string[]=>r!==null);
 const kp={d30:0,d60:0,d90:0,d180:0,d180p:0,tot:0};
-trackerData.rows.forEach(r=>{if(aI[0]>=0)kp.d30+=pA(r[aI[0]]);if(aI[1]>=0)kp.d60+=pA(r[aI[1]]);if(aI[2]>=0)kp.d90+=pA(r[aI[2]]);if(aI[3]>=0)kp.d180+=pA(r[aI[3]]);if(aI[4]>=0)kp.d180p+=pA(r[aI[4]]);if(tI>=0)kp.tot+=pA(r[tI]);});
+TDrows.forEach(r=>{if(aI[0]>=0)kp.d30+=pA(r[aI[0]]);if(aI[1]>=0)kp.d60+=pA(r[aI[1]]);if(aI[2]>=0)kp.d90+=pA(r[aI[2]]);if(aI[3]>=0)kp.d180+=pA(r[aI[3]]);if(aI[4]>=0)kp.d180p+=pA(r[aI[4]]);if(tI>=0)kp.tot+=pA(r[tI]);});
 const fD=(n:number)=>n>0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$0';
 const defs:{[k:string]:string}={upsells:'Genuine upsells auto-detected from Stripe — billing increase >5% above initial contract value',onboarding:'Canceled Stripe subscription with 3 or fewer paid invoices — dropped off early. Active customers are never listed here.',active3plus:'Active subscription (anything not canceled) with 3 or more paid invoices and no genuine upsell.',new:'Active subscription with fewer than 3 paid invoices and no genuine upsell — new customers still ramping up.',churned:'Canceled Stripe subscription with more than 3 paid invoices — departed customers with outstanding amounts still pending.',consolidated:'All customers with pending invoices, grouped by CS Owner.'};
 const sBadge=(s:string)=>{const mp:{[k:string]:[string,string]}={'Active':['rgba(34,197,94,.12)','#16a34a'],'Churned':['rgba(239,68,68,.12)','#dc2626'],'Inactive':['rgba(100,116,139,.12)','#64748b'],'Post Onboarding Drop Off':['rgba(234,179,8,.12)','#ca8a04']};const [bg,c]=mp[s]||['rgba(100,116,139,.1)','#94a3b8'];const lbl=s==='Post Onboarding Drop Off'?'Drop-off':s||'—';return <span style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:bg,color:c,whiteSpace:'nowrap',display:'inline-block',fontWeight:500}}>{lbl}</span>;};
 const AC=['#b45309','#b45309','#c2410c','#dc2626','#991b1b'];
 return(<>
 <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
-{[{v:fD(kp.tot),l:'Total Outstanding',c:'#0f172a'},{v:String(trackerData.rows.length)+' customers',l:'In this list',c:'#0f172a'},{v:fD(kp.d30),l:'0–30 Days',c:'#b45309'},{v:fD(kp.d60),l:'31–60 Days',c:'#92400e'},{v:fD(kp.d90),l:'61–90 Days',c:'#c2410c'},{v:fD(kp.d180),l:'91–180 Days',c:'#dc2626'},{v:fD(kp.d180p),l:'180+ Days',c:'#991b1b'}].map((k,i)=>(
+{[{v:fD(kp.tot),l:'Total Outstanding',c:'#0f172a'},{v:String(TDrows.length)+' customers',l:'In this list',c:'#0f172a'},{v:fD(kp.d30),l:'0–30 Days',c:'#b45309'},{v:fD(kp.d60),l:'31–60 Days',c:'#92400e'},{v:fD(kp.d90),l:'61–90 Days',c:'#c2410c'},{v:fD(kp.d180),l:'91–180 Days',c:'#dc2626'},{v:fD(kp.d180p),l:'180+ Days',c:'#991b1b'}].map((k,i)=>(
 <div key={i} style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:8,padding:'10px 16px',minWidth:110}}>
 <div style={{fontSize:16,fontWeight:700,color:k.c}}>{k.v}</div>
 <div style={{fontSize:11,color:'#64748b',marginTop:3,whiteSpace:'nowrap'}}>{k.l}</div>
@@ -3163,7 +3171,7 @@ return(<>
 <div style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:6,padding:'8px 14px',marginBottom:14,fontSize:12,color:'#475569'}}>
 <b style={{color:'#0f172a'}}>Definition: </b>{defs[trackerSubTab]||''}
 </div>
-<div style={{display:'flex',gap:6,marginBottom:8}}><button onClick={()=>setExpandedCSMs(new Set(trackerData.rows.map(r=>(r[2]??'').toString())))} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>▼ Expand all</button><button onClick={()=>setExpandedCSMs(new Set())} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>▶ Collapse all</button></div>
+<div style={{display:'flex',gap:6,marginBottom:8}}><button onClick={()=>setExpandedCSMs(new Set(TDrows.map(r=>(r[2]??'').toString())))} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>▼ Expand all</button><button onClick={()=>setExpandedCSMs(new Set())} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>▶ Collapse all</button>{tMonths.length>0&&(<div style={{position:'relative'}}><button onClick={()=>setTrackerMonthPickerOpen(o=>!o)} style={{fontSize:11,padding:'3px 10px',border:'1px solid #cbd5e1',borderRadius:5,background:'#fff',color:'#475569',cursor:'pointer',fontWeight:600}}>📅 {trackerMonthsF.size===0?'All months':Array.from(trackerMonthsF).sort().map(mLbl).join(', ')} ▾</button>{trackerMonthPickerOpen&&(<div style={{position:'absolute',top:'100%',left:0,zIndex:30,background:'#fff',border:'1px solid #cbd5e1',borderRadius:6,padding:8,minWidth:180,maxHeight:280,overflowY:'auto',boxShadow:'0 4px 12px rgba(0,0,0,.12)',marginTop:4}}><button onClick={()=>setTrackerMonthsF(new Set())} style={{fontSize:11,padding:'2px 8px',border:'1px solid #cbd5e1',borderRadius:4,background:'#f8fafc',cursor:'pointer',marginBottom:6,width:'100%'}}>All months (clear)</button>{tMonths.map(mo=>(<label key={mo} style={{display:'flex',gap:6,alignItems:'center',fontSize:12,padding:'3px 2px',cursor:'pointer',whiteSpace:'nowrap'}}><input type="checkbox" checked={trackerMonthsF.has(mo)} onChange={()=>setTrackerMonthsF(prev=>{const n=new Set(prev);if(n.has(mo))n.delete(mo);else n.add(mo);return n;})}/>{mLbl(mo)}</label>))}</div>)}</div>)}{trackerMonthsF.size>0&&<span style={{fontSize:11,color:'#64748b',alignSelf:'center'}}>Outstanding on invoices created in the selected month(s)</span>}</div>
 <div style={{overflowX:'auto',borderRadius:10,border:'1px solid #e2e8f0',boxShadow:'0 1px 4px rgba(0,0,0,0.05)'}}>
 <table style={{borderCollapse:'collapse',width:'auto',fontSize:12}}>
 <thead><tr>{hdrs.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'5px 6px',textAlign:((aI.includes(i)||i===tI)?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
@@ -3171,7 +3179,7 @@ return(<>
 {(()=>{
 const csmIdx=2;
 const grouped=new Map<string,string[][]>();
-trackerData.rows.forEach(row=>{const k=(row[csmIdx]??'').toString();if(!grouped.has(k))grouped.set(k,[]);grouped.get(k)!.push(row);});
+TDrows.forEach(row=>{const k=(row[csmIdx]??'').toString();if(!grouped.has(k))grouped.set(k,[]);grouped.get(k)!.push(row);});
 const sortedGroups=[...grouped.entries()].sort((a,b)=>{const tA=tI>=0?a[1].reduce((s,r)=>s+pA(r[tI]),0):0;const tB=tI>=0?b[1].reduce((s,r)=>s+pA(r[tI]),0):0;return tB-tA;});
 return sortedGroups.flatMap(([csm,rows])=>{
   const isOpen=expandedCSMs.has(csm);
