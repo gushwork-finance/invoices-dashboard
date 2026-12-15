@@ -1081,5 +1081,28 @@ by_month: monthsAll.get(cid) ?? {},
     }
   }
 
+  // Upsell customers: split outstanding into the initial-subscription part (shown under Active 3+ / New) and the upsell-only part (stays under Upsells).
+  const _splitRows: CustomerClassification[] = [];
+  for (const r of results) {
+    if (r.classification !== "upsell" || !(r.current_plan_usd > 0)) continue;
+    const share = Math.min(1, Math.max(0, (r.current_plan_usd - r.initial_plan_usd) / r.current_plan_usd));
+    const sc = (n: number, f: number) => Math.round(n * f);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const scm = (m: any, f: number) => { const o: any = {}; for (const k of Object.keys(m ?? {})) { const v = m[k]; o[k] = typeof v === "number" ? Math.round(v * f) : v; } return o; };
+    const init: CustomerClassification = {
+      ...r,
+      classification: (r.paid_invoice_count >= 3 ? "active3plus" : "new") as TrackerClassification,
+      outstanding_total_usd: sc(r.outstanding_total_usd, 1 - share),
+      d0_30: sc(r.d0_30, 1 - share), d31_60: sc(r.d31_60, 1 - share), d61_90: sc(r.d61_90, 1 - share),
+      d91_180: sc(r.d91_180, 1 - share), d180plus: sc(r.d180plus, 1 - share),
+      by_month: scm(r.by_month, 1 - share),
+    };
+    r.outstanding_total_usd = sc(r.outstanding_total_usd, share);
+    r.d0_30 = sc(r.d0_30, share); r.d31_60 = sc(r.d31_60, share); r.d61_90 = sc(r.d61_90, share);
+    r.d91_180 = sc(r.d91_180, share); r.d180plus = sc(r.d180plus, share);
+    r.by_month = scm(r.by_month, share);
+    if (init.outstanding_total_usd > 0) _splitRows.push(init);
+  }
+  results.push(..._splitRows);
   return results.sort((a, b) => b.outstanding_total_usd - a.outstanding_total_usd);
 }
