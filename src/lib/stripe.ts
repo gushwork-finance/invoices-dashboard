@@ -956,7 +956,7 @@ export async function getOutstandingWithClassification(
   initialSubMap: Map<string, { initialSub: number }>
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
-  const _perAcct = async (s: Stripe, label: string) => {
+  const _perAcct = async (s: Stripe, label: "India" | "US") => {
     const open = await _fetchOpenAggs(s, label, metaMap);
     const subs = await _fetchActivePlanMap(s);
     const months = await _fetchOpenMonths(s);
