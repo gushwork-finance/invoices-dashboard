@@ -508,6 +508,8 @@ export default function Dashboard() {
   const loadData = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true); else setLoading(true);
     setError(null);
+    // Also bust trackers cache when refreshing so Trackers tab picks up fresh Stripe data
+    if (isRefresh) fetch("/api/trackers?refresh=true").catch(()=>{});
     fetch(isRefresh ? "/api/invoices?bust=1" : "/api/invoices")
       .then(r => r.json())
       .then(d => {
