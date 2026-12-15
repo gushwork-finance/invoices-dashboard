@@ -1,36 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readCustomerMetadata, readOnboardingInitialSubs } from "@/lib/sheets";
+import { readCustomerMetadata, readOnboardingInitialSubs, readTrackerCache, writeTrackerCache } from "@/lib/sheets";
 import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
-// ── Stale-while-revalidate cache (24-hour TTL) ─────────────────────────────
-// Serves stale data instantly; refreshes in background when TTL expires.
-// User never waits after cold start. Data refreshes once per day from Stripe.
+// ── Tracker cache: in-memory + shared (hidden _tracker_cache sheet tab) ────────
+// Every serverless instance reads the shared copy in ~2s instead of re-pulling Stripe.
+// Fresh Stripe pull happens at most once per 24h, or when Refresh is clicked (?refresh=true).
 interface CacheEntry { customers: CustomerClassification[]; ts: number; }
 let _cache: CacheEntry | null = null;
-let _refreshing = false;
+let _inflight: Promise<CustomerClassification[]> | null = null;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 async function _fetchFresh(): Promise<CustomerClassification[]> {
-  const [metaMap, initialSubMap] = await Promise.all([
-    readCustomerMetadata(),
-    readOnboardingInitialSubs(),
-  ]);
-  const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
-  _cache = { customers, ts: Date.now() };
-  return customers;
+  if (_inflight) return _inflight; // de-dup concurrent requests on this instance
+  _inflight = (async () => {
+    const [metaMap, initialSubMap] = await Promise.all([
+      readCustomerMetadata(),
+      readOnboardingInitialSubs(),
+    ]);
+    const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
+    _cache = { customers, ts: Date.now() };
+    await writeTrackerCache(customers).catch((e) => console.warn("[trackers] shared cache write failed:", e));
+    return customers;
+  })().finally(() => { _inflight = null; });
+  return _inflight;
 }
 
 async function getCustomers(): Promise<CustomerClassification[]> {
-  if (!_cache) return _fetchFresh(); // cold start — must wait once
-  if (Date.now() - _cache.ts > CACHE_TTL_MS && !_refreshing) {
-    _refreshing = true;
-    _fetchFresh().finally(() => { _refreshing = false; }); // background — don't await
+  if (_cache && Date.now() - _cache.ts <= CACHE_TTL_MS) return _cache.customers;
+  const shared = await readTrackerCache().catch(() => null);
+  if (shared && Date.now() - shared.ts <= CACHE_TTL_MS) {
+    _cache = shared;
+    return shared.customers;
   }
-  return _cache.customers; // always instant after cold start
+  return _fetchFresh();
 }
-
-// Call this from the "Refresh from Stripe" button endpoint to force a cache bust
-async function bustCache() { _cache = null; _refreshing = false; }
 // ────────────────────────────────────────────────────────────────────────────
 
 const HEADERS_BASE = [
@@ -90,9 +93,9 @@ export async function GET(req: NextRequest) {
     const domainFilter = req.nextUrl.searchParams.get("domain")?.toLowerCase();
 
     const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
-    if (forceRefresh) { _cache = null; _refreshing = false; }
+    if (forceRefresh) { _cache = null; }
 
-    const customers = await getCustomers();
+    const customers = forceRefresh ? await _fetchFresh() : await getCustomers();
 
     // Domain filter — return all tabs for customer popup
     if (domainFilter) {
@@ -128,7 +131,8 @@ export async function GET(req: NextRequest) {
     const res = NextResponse.json({
       headers: isUpsell ? HEADERS_UPSELL : HEADERS_BASE,
       rows: filtered.map(c => isUpsell ? toUpsellRow(c) : toRow(c)),
-    });
+rowMonths: filtered.map(c => c.by_month ?? {}),
+});
     res.headers.set("Cache-Control", "s-maxage=86400, stale-while-revalidate=3600");
     return res;
   } catch (err: unknown) {
