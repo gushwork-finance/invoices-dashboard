@@ -956,18 +956,16 @@ export async function getOutstandingWithClassification(
   initialSubMap: Map<string, { initialSub: number }>
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
-  const [indiaOpen, usOpen, indiaSubs, usSubs, indiaMonths, usMonths] = await Promise.all([
-    _fetchOpenAggs(india, "India", metaMap),
-    _fetchOpenAggs(us, "US", metaMap),
-    _fetchActivePlanMap(india),
-    _fetchActivePlanMap(us),
-    _fetchOpenMonths(india),
-    _fetchOpenMonths(us),
-  ]);
-  const [indiaPaid, usPaid] = await Promise.all([
-    _fetchPaidCountsFor(india, [...indiaOpen.keys()]),
-    _fetchPaidCountsFor(us, [...usOpen.keys()]),
-  ]);
+  const _perAcct = async (s: Stripe, label: string) => {
+    const open = await _fetchOpenAggs(s, label, metaMap);
+    const subs = await _fetchActivePlanMap(s);
+    const months = await _fetchOpenMonths(s);
+    const paid = await _fetchPaidCountsFor(s, [...open.keys()]);
+    return { open, subs, months, paid };
+  };
+  const [_I, _U] = await Promise.all([_perAcct(india, "India"), _perAcct(us, "US")]);
+  const indiaOpen = _I.open, usOpen = _U.open, indiaSubs = _I.subs, usSubs = _U.subs;
+  const indiaMonths = _I.months, usMonths = _U.months, indiaPaid = _I.paid, usPaid = _U.paid;
   const monthsAll = new Map<string, Record<string, number[]>>([...indiaMonths, ...usMonths]);
 
   const results: CustomerClassification[] = [];
