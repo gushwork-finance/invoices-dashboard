@@ -689,7 +689,7 @@ async function fetchPlanSnapshots(
       ...(startingAfter ? { starting_after: startingAfter } : {}),
     });
     for (const sub of page.data) {
-      if (sub.status === "canceled" && sub.status !== "trialing" && sub.status !== "past_due") continue;
+      if (sub.status === "canceled") continue;
       const cObj =
         typeof sub.customer === "object" && sub.customer !== null
           ? (sub.customer as Stripe.Customer)
