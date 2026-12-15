@@ -975,8 +975,8 @@ const cid = typeof sub.customer === "string" ? sub.customer : (sub.customer as S
   return map;
 }
 
-async function _fetchOpenInvList(stripe: Stripe): Promise<Map<string, { amt: number; b: number; ym: string }[]>> {
-  const out = new Map<string, { amt: number; b: number; ym: string }[]>();
+async function _fetchOpenInvList(stripe: Stripe): Promise<Map<string, { amt: number; b: number; ym: string; upf: number }[]>> {
+  const out = new Map<string, { amt: number; b: number; ym: string; upf: number }[]>();
   const now = Date.now() / 1000;
   let startingAfter: string | undefined;
   let hasMore = true;
@@ -993,7 +993,16 @@ async function _fetchOpenInvList(stripe: Stripe): Promise<Map<string, { amt: num
       const b = daysOver <= 30 ? 0 : daysOver <= 60 ? 1 : daysOver <= 90 ? 2 : daysOver <= 180 ? 3 : 4;
       const ym = new Date(inv.created * 1000).toISOString().slice(0, 7);
       const arr = out.get(cid) ?? [];
-      arr.push({ amt, b, ym });
+      const _ls = inv.lines?.data ?? [];
+      let _tot = 0, _hit = 0;
+      for (const ln of _ls) {
+        const la = Math.abs(ln.amount ?? 0);
+        _tot += la;
+        const txt = (ln.description ?? "") + " " + ((ln as unknown as { price?: { nickname?: string | null } }).price?.nickname ?? "");
+        if (/\b(meta|ads?|ad spend|crm|dev agent|backlinks?|sdr|email marketing)\b/i.test(txt)) _hit += la;
+      }
+      const upf = _tot > 0 && _hit > 0 ? _hit / _tot : -1;
+      arr.push({ amt, b, ym, upf });
       out.set(cid, arr);
     }
     hasMore = page.has_more;
@@ -1129,7 +1138,7 @@ by_month: monthsAll.get(cid) ?? {},
       const Im: Record<string, number[]> = {}, Um: Record<string, number[]> = {};
       for (const v of invs) {
         let ip = 0, up = 0;
-        if (_near(v.amt, initM)) ip = v.amt;
+        if (v.upf >= 0) { up = v.amt * v.upf; ip = v.amt - up; } else if (_near(v.amt, initM)) ip = v.amt;
         else if (_near(v.amt, inc)) up = v.amt;
         else if (initM > 0 && v.amt > initM * _UPSELL_THR) { ip = initM; up = v.amt - initM; }
         else ip = v.amt;
