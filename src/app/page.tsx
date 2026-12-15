@@ -366,32 +366,46 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
-function CustomerTrackerModal({domain,name,onClose,data,loading}:{domain:string;name:string;onClose:()=>void;data:Record<string,{headers:string[];rows:string[][]}>|null;loading:boolean}) {
+function CustomerTrackerModal({domain,name,onClose,data,loading,allInvoices}:{domain:string;name:string;onClose:()=>void;data:Record<string,{headers:string[];rows:string[][]}>|null;loading:boolean;allInvoices:InvoiceRowWithUsd[];}) {
+  const AC5=['#f59e0b','#f97316','#ef4444','#b91c1c','#7f1d1d'];
+  const bktOrder=['0-30','31-60','61-90','90-180','180+'];
+  const custInvs=allInvoices.filter(inv=>inv.domain===domain||inv.customer_name===name);
+  const totalOut=custInvs.reduce((s,inv)=>s+inv.amount_usd,0);
   const TAB_LABELS:Record<string,string>={upsells:'Upsells Pending',onboarding:'Onboarding Drop-offs',active3plus:'Active 3+ Invoices',churned:'Churned / Inactive',consolidated:'Consolidated'};
   const presentTabs=data?Object.entries(data).filter(([,v])=>v.rows.length>0):[];
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={onClose}>
-      <div style={{background:'#fff',borderRadius:12,padding:24,maxWidth:720,width:'90%',maxHeight:'80vh',overflowY:'auto',boxShadow:'0 20px 60px rgba(0,0,0,0.3)'}} onClick={(e)=>e.stopPropagation()}>
+      <div style={{background:'#fff',borderRadius:12,padding:24,maxWidth:800,width:'95%',maxHeight:'85vh',overflowY:'auto',boxShadow:'0 20px 60px rgba(0,0,0,0.3)'}} onClick={(e)=>e.stopPropagation()}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
           <div>
             <div style={{fontWeight:700,fontSize:18,color:'#0f172a'}}>{name||domain}</div>
-            <a href={'https://'+domain} target="_blank" rel="noreferrer" style={{color:'#3b82f6',fontSize:12,textDecoration:'none'}}>{domain} ↗</a>
+            <a href={'https://'+domain} target="_blank" rel="noreferrer" style={{color:'#3b82f6',fontSize:12,textDecoration:'none'}}>{domain}</a>
           </div>
-          <button onClick={onClose} style={{background:'none',border:'none',fontSize:20,cursor:'pointer',color:'#64748b',padding:'0 4px'}}>✕</button>
+          <button onClick={onClose} style={{background:'none',border:'none',fontSize:20,cursor:'pointer',color:'#64748b',padding:'0 4px'}}>X</button>
         </div>
-        {loading&&<div style={{textAlign:'center',padding:32,color:'#64748b'}}>Loading tracker data…</div>}
-        {!loading&&data&&presentTabs.length===0&&<div style={{textAlign:'center',padding:32,color:'#94a3b8'}}>This customer does not appear in any tracker tab.</div>}
-        {!loading&&data&&presentTabs.map(([tabKey,{headers,rows}])=>(
-          <div key={tabKey} style={{marginBottom:20}}>
-            <div style={{fontWeight:600,fontSize:13,color:'#1e40af',background:'#eff6ff',padding:'6px 12px',borderRadius:6,marginBottom:8}}>{TAB_LABELS[tabKey]||tabKey}</div>
+        {custInvs.length>0?(
+          <div>
+            <div style={{fontWeight:600,fontSize:13,color:'#1e40af',background:'#eff6ff',padding:'6px 12px',borderRadius:6,marginBottom:10}}>
+              Outstanding Invoices ({custInvs.length}) — Total: {totalOut.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})}
+            </div>
             <div style={{overflowX:'auto'}}>
               <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-                <thead><tr>{headers.map((h,i)=>(<th key={i} style={{padding:'6px 8px',background:'#f8fafc',color:'#475569',fontWeight:600,textAlign:'left',borderBottom:'1px solid #e2e8f0',whiteSpace:'nowrap'}}>{h}</th>))}</tr></thead>
-                <tbody>{rows.map((row,ri)=>(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}>{row.map((cell,ci)=>(<td key={ci} style={{padding:'6px 8px',color:'#374151',whiteSpace:'nowrap'}}>{cell}</td>))}</tr>))}</tbody>
+                <thead><tr>{['Invoice #','Invoice Date','Due Date','Days Overdue','Amount (USD)','Aging'].map((h,i)=>(<th key={i} style={{padding:'6px 8px',background:'#f8fafc',color:'#475569',fontWeight:600,textAlign:(i>=3?'right':'left') as 'right'|'left',borderBottom:'1px solid #e2e8f0',whiteSpace:'nowrap'}}>{h}</th>))}</tr></thead>
+                <tbody>{[...custInvs].sort((a,b)=>b.days_overdue-a.days_overdue).map((inv,ri)=>{const bI=bktOrder.indexOf(inv.aging_bucket);const col=bI>=0?AC5[Math.min(bI,4)]:'#6b7280';return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'6px 8px'}}>{inv.invoice_url?<a href={inv.invoice_url} target="_blank" rel="noreferrer" style={{color:'#6366f1',textDecoration:'underline'}}>{inv.invoice_number||inv.id}</a>:(inv.invoice_number||inv.id)}</td><td style={{padding:'6px 8px',color:'#6b7280'}}>{inv.invoice_date||'—'}</td><td style={{padding:'6px 8px',color:'#6b7280'}}>{inv.due_date||'—'}</td><td style={{padding:'6px 8px',textAlign:'right',color:inv.days_overdue>0?col:'#10b981',fontWeight:600}}>{inv.days_overdue>0?inv.days_overdue+'d overdue':'Not due'}</td><td style={{padding:'6px 8px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{inv.amount_usd.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})}</td><td style={{padding:'6px 8px',textAlign:'right'}}><span style={{background:'#fef3c7',color:'#92400e',borderRadius:4,padding:'2px 6px',fontSize:11,fontWeight:600}}>{inv.aging_bucket}</span></td></tr>);})}</tbody>
               </table>
             </div>
           </div>
-        ))}
+        ):loading?(
+          <div style={{textAlign:'center',padding:32,color:'#64748b'}}>Loading…</div>
+        ):(
+          <div style={{textAlign:'center',padding:32,color:'#94a3b8'}}>No outstanding invoices found.</div>
+        )}
+        {presentTabs.length>0&&(
+          <div style={{marginTop:16,paddingTop:12,borderTop:'1px solid #e2e8f0',display:'flex',gap:6,flexWrap:'wrap' as const,alignItems:'center'}}>
+            <span style={{fontSize:11,color:'#94a3b8',fontWeight:600,marginRight:4}}>Tracker:</span>
+            {presentTabs.map(([k])=>(<span key={k} style={{background:'#eff6ff',color:'#1e40af',borderRadius:4,padding:'2px 8px',fontSize:11,fontWeight:600}}>{TAB_LABELS[k]||k}</span>))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -3148,8 +3162,8 @@ return(<>
 <b style={{color:'#0f172a'}}>Definition: </b>{defs[trackerSubTab]||''}
 </div>
 <div style={{overflowX:'auto',borderRadius:10,border:'1px solid #e2e8f0',boxShadow:'0 1px 4px rgba(0,0,0,0.05)'}}>
-<table style={{borderCollapse:'collapse',width:'100%',fontSize:12,minWidth:860}}>
-<thead><tr>{hdrs.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'8px 10px',textAlign:(i>=2?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
+<table style={{borderCollapse:'collapse',width:'100%',fontSize:12,minWidth:650}}>
+<thead><tr>{hdrs.map((h,i)=><th key={i} style={{background:'#f1f5f9',color:'#64748b',fontWeight:600,fontSize:10,textTransform:'uppercase',letterSpacing:'.05em',padding:'5px 6px',textAlign:(i>=2?'right':'left') as 'right'|'left',whiteSpace:'nowrap',borderBottom:'2px solid #e2e8f0',position:'sticky',top:0,zIndex:2}}>{h}</th>)}</tr></thead>
 <tbody>
 {(()=>{
 const csmIdx=2;
@@ -3164,18 +3178,18 @@ return sortedGroups.flatMap(([csm,rows])=>{
   const summaryRow=(
     <tr key={'csm-'+csm} style={{borderBottom:'2px solid #e2e8f0',background:'#f8fafc',cursor:'pointer'}} onClick={toggle}>
       {hdrs.map((_h,ci)=>{
-        if(ci===0)return(<td key={ci} style={{padding:'8px 10px',whiteSpace:'nowrap'}}><span style={{fontWeight:700,color:'#1e293b',fontSize:12}}>{isOpen?'▼ ':'▶ '}{csm||'—'}</span></td>);
-        if(ci===1)return(<td key={ci} style={{padding:'8px 10px',color:'#64748b',fontSize:11}}>{rows.length} customer{rows.length!==1?'s':''}</td>);
+        if(ci===0)return(<td key={ci} style={{padding:'5px 6px',whiteSpace:'nowrap'}}><span style={{fontWeight:700,color:'#1e293b',fontSize:12}}><button onClick={(e)=>{e.stopPropagation();setExpandedCSMs(prev=>{const n=new Set(prev);isOpen?n.delete(csm):n.add(csm);return n;});}} style={{background:'none',border:'1px solid #cbd5e1',borderRadius:3,cursor:'pointer',fontSize:11,padding:'1px 6px',marginRight:6,color:'#475569',lineHeight:1}}>{isOpen?'▼':'▶'}</button>{csm||'—'}</span></td>);
+        if(ci===1)return(<td key={ci} style={{padding:'5px 6px',color:'#64748b',fontSize:11}}>{rows.length} customer{rows.length!==1?'s':''}</td>);
         if(ci===csmIdx)return(<td key={ci}/>);
         const isAge=aI.includes(ci);const isTot=ci===tI;
-        if(isAge){const amt=csmAging[aI.indexOf(ci)];return(<td key={ci} style={{padding:'8px 10px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?700:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}
-        if(isTot)return(<td key={ci} style={{padding:'8px 10px',textAlign:'right',fontWeight:800,color:'#0f172a',fontSize:13}}>{'$'+csmTot.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);
+        if(isAge){const amt=csmAging[aI.indexOf(ci)];return(<td key={ci} style={{padding:'5px 6px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?700:400}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}
+        if(isTot)return(<td key={ci} style={{padding:'5px 6px',textAlign:'right',fontWeight:800,color:'#0f172a',fontSize:13}}>{'$'+csmTot.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);
         return(<td key={ci}/>);
       })}
     </tr>
   );
   if(!isOpen)return[summaryRow];
-  const custRows=rows.map((row,ri)=>{const a=(ci:number)=>pA(row[ci]);return(<tr key={'cust-'+csm+'-'+ri} style={{borderBottom:'1px solid #f1f5f9',cursor:'pointer',background:'#fff'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{hdrs.map((h,ci)=>{const isAge=aI.includes(ci);const isTot=ci===tI;const amt=a(ci);if(ci===0)return(<td key={ci} style={{padding:'5px 10px 5px 24px',whiteSpace:'nowrap',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{color:'#6366f1',fontSize:11,fontWeight:600,textDecoration:'underline'}}>{(row[ci]??'').toString()}</span></td>);if(ci===1)return(<td key={ci} style={{padding:'5px 10px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:11}}>{(row[ci]??'').toString()}</td>);if(isAge){return(<td key={ci} style={{padding:'5px 10px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?600:400,fontSize:11}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}if(isTot)return(<td key={ci} style={{padding:'5px 10px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11}}>{'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);return(<td key={ci} style={{padding:'5px 10px',textAlign:'left',fontSize:11}}>{(row[ci]??'').toString()}</td>);})}</tr>);});
+  const custRows=rows.map((row,ri)=>{const a=(ci:number)=>pA(row[ci]);return(<tr key={'cust-'+csm+'-'+ri} style={{borderBottom:'1px solid #f1f5f9',cursor:'pointer',background:'#fff'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{hdrs.map((h,ci)=>{const isAge=aI.includes(ci);const isTot=ci===tI;const amt=a(ci);if(ci===0)return(<td key={ci} style={{padding:'4px 6px 4px 14px',whiteSpace:'nowrap',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{color:'#6366f1',fontSize:11,fontWeight:600,textDecoration:'underline'}}>{(row[ci]??'').toString()}</span></td>);if(ci===1)return(<td key={ci} style={{padding:'4px 6px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:11}}>{(row[ci]??'').toString()}</td>);if(isAge){return(<td key={ci} style={{padding:'4px 6px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?600:400,fontSize:11}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}if(isTot)return(<td key={ci} style={{padding:'4px 6px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11}}>{'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);return(<td key={ci} style={{padding:'4px 6px',textAlign:'left',fontSize:11}}>{(row[ci]??'').toString()}</td>);})}</tr>);});
   return[summaryRow,...custRows];
 });
 })()}
@@ -3189,7 +3203,7 @@ return sortedGroups.flatMap(([csm,rows])=>{
       )}
         </div>
       </div>
-      {customerModal&&<CustomerTrackerModal domain={customerModal.domain} name={customerModal.name} onClose={()=>setCustomerModal(null)} data={customerModalData} loading={customerModalLoading}/>}
+      {customerModal&&<CustomerTrackerModal domain={customerModal.domain} name={customerModal.name} onClose={()=>setCustomerModal(null)} data={customerModalData} loading={customerModalLoading} allInvoices={allInvoices}/>}
     </div>
   );
 }
