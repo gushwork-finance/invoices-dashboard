@@ -1012,6 +1012,47 @@ async function _fetchOpenInvList(stripe: Stripe): Promise<Map<string, { amt: num
   return out;
 }
 
+// Credit-note aware price baseline: a partial credit note on an invoice means a discount (e.g. referral) was given,
+// so the invoice's pre-credit total is the customer's real price and returning to it is NOT an upsell.
+let _credBaseCache: { at: number; p: Promise<Map<string, number>> } | null = null;
+function _getCredBase(): Promise<Map<string, number>> {
+  if (_credBaseCache && Date.now() - _credBaseCache.at < 10 * 60 * 1000) return _credBaseCache.p;
+  const p = (async () => {
+    const out = new Map<string, number>();
+    try {
+      const { india, us } = getStripeClients();
+      for (const st of [india, us]) {
+        let startingAfter: string | undefined;
+        let hasMore = true;
+        while (hasMore) {
+          const page = await st.creditNotes.list({ limit: 100, expand: ["data.invoice"], ...(startingAfter ? { starting_after: startingAfter } : {}) });
+          for (const cn of page.data) {
+            if (cn.status === "void") continue;
+            const inv = cn.invoice as Stripe.Invoice | string | null;
+            if (!inv || typeof inv === "string") continue;
+            const cid = typeof cn.customer === "string" ? cn.customer : (cn.customer as Stripe.Customer)?.id ?? "";
+            if (!cid) continue;
+            const gross = (inv.total ?? 0) / 100;
+            const credit = (cn.amount ?? 0) / 100;
+            if (!(gross > 0) || !(credit > 0) || credit >= gross * 0.9) continue;
+            const cur = (cn.currency ?? "usd").toUpperCase();
+            const usd = cur === "INR" ? gross / _INR_USD : gross;
+            if (usd > (out.get(cid) ?? 0)) out.set(cid, usd);
+          }
+          hasMore = page.has_more;
+          startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+          if (!page.data.length) hasMore = false;
+        }
+      }
+    } catch (e) {
+      console.warn("[_getCredBase] could not read credit notes:", e);
+    }
+    return out;
+  })();
+  _credBaseCache = { at: Date.now(), p };
+  return p;
+}
+
 export async function getOutstandingWithClassification(
   metaMap: CustomerMetaMap,
   initialSubMap: Map<string, { initialSub: number }>,
@@ -1056,7 +1097,7 @@ const _isDropOff = _st.includes("drop off");
 const subscriptionActive = !(_st === "churned" || _st === "inactive" || _isDropOff);
       const domain = (agg.domain ?? "").toLowerCase().trim();
       const initialInfo = domain ? initialSubMap.get(domain) : undefined;
-      const initialPlanUsd = initialInfo?.initialSub ?? 0;
+      const initialPlanUsd = Math.max(initialInfo?.initialSub ?? 0, (await _getCredBase()).get(cid) ?? 0);
 
       let classification: TrackerClassification;
       if (!rawStatus) {
