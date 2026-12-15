@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import type { CustomerMetaMap } from "./sheets";
-import { normDomain } from "./sheets";
+import { normDomain, type PlanTracker } from "./sheets";
 type OnbStatus = { byId: Map<string, string>; byDomain: Map<string, string> };
 export function getStripeClients() {
   const inKey = process.env.STRIPE_IN_SECRET_KEY;
@@ -773,6 +773,7 @@ export async function getPlanSnapshots(
 export type TrackerClassification = "upsell" | "podo" | "churned" | "active3plus" | "new" | "unmapped";
 
 export interface CustomerClassification {
+  check: string;
   customer_id: string;
   account: "India" | "US";
   customer_name: string;
@@ -978,7 +979,8 @@ export async function getOutstandingWithClassification(
   metaMap: CustomerMetaMap,
   initialSubMap: Map<string, { initialSub: number }>,
   _churnDomains: Set<string> = new Set(),
-  onbStatus: OnbStatus = { byId: new Map(), byDomain: new Map() }
+  onbStatus: OnbStatus = { byId: new Map(), byDomain: new Map() },
+  tracker?: PlanTracker
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
   const _perAcct = async (s: Stripe, label: "India" | "US") => {
@@ -1042,7 +1044,28 @@ classification = paidCount <= 3 ? "podo" : "churned";
         cs_email: agg.cs_email,
         currency: agg.currency,
         customer_status: rawStatus,
-        subscription_active: subscriptionActive,
+        check: (() => {
+        if (!tracker) return "n/a";
+        const _dk = normDomain(agg.domain ?? "");
+        const _inChurn = tracker.churn.get(cid) ?? tracker.churn.get(_dk);
+        const _inPodo = tracker.podo.get(cid) ?? tracker.podo.get(_dk);
+        const _inUp = tracker.upsell.get(cid) ?? tracker.upsell.get(_dk);
+        const _inDown = tracker.downgrade.get(cid) ?? tracker.downgrade.get(_dk);
+        const _n: string[] = [];
+        if (classification === "churned" || classification === "podo") {
+          if (!_inChurn && !_inPodo) _n.push("Inactive in sheet/Stripe but not filed in Churn/PODO tracker");
+          else if (classification === "churned" && _inPodo && !_inChurn) _n.push("Tracker has PODO but paid>3 so Churn");
+          else if (classification === "podo" && _inChurn && !_inPodo) _n.push("Tracker has Churn but paid<=3 so PODO");
+        } else if (classification !== "unmapped") {
+          if (_inChurn || _inPodo) _n.push("Active in sheet but filed as Churn/PODO in tracker");
+          if (!hasLiveSub) _n.push("No live Stripe subscription but sheet Active");
+        }
+        if (classification === "upsell" && !_inUp) _n.push("Upsell in Stripe, not in Upsell tracker");
+        else if (classification !== "upsell" && _inUp) _n.push("Upsell in tracker, not >5% in Stripe");
+        if (_inDown) _n.push("Downgrade filed in tracker");
+        return _n.join("; ") || "OK";
+      })(),
+      subscription_active: subscriptionActive,
         paid_invoice_count: paidCount,
         current_plan_usd: Math.round(currentPlanUsd),
         initial_plan_usd: Math.round(initialPlanUsd),
