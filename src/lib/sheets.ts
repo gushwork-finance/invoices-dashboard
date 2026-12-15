@@ -497,7 +497,7 @@ export async function exportTrackersToSheets(
 // ── Shared tracker cache (hidden tab in the export sheet) ───────────────────
 // Lets every serverless instance read the classified tracker data in ~2s instead of re-pulling Stripe.
 const TRACKER_CACHE_TAB = "_tracker_cache";
-const TRACKER_CACHE_VERSION = "v4";
+const TRACKER_CACHE_VERSION = "v5";
 
 export async function readTrackerCache(): Promise<{ customers: import("./stripe").CustomerClassification[]; ts: number } | null> {
   const sheetId = process.env.GOOGLE_EXPORT_SHEET_ID ?? process.env.GOOGLE_SHEET_ID;
@@ -588,26 +588,49 @@ export interface PlanTracker { churn: Map<string, string>; podo: Map<string, str
 
 export async function readPlanChangesTracker(): Promise<PlanTracker> {
   const out: PlanTracker = { churn: new Map(), podo: new Map(), upsell: new Map(), downgrade: new Map() };
-  const sheetId = process.env.GOOGLE_CHURN_SHEET_ID ?? "11XUP_w6GCosTPhVKlg8VjLNSNUGGCqAm7UrDsoqmSgM";
+  // Source of truth: the "Upsell/churn pipeline" form-response sheet, tab "Final State".
+  const sheetId = process.env.GOOGLE_CHURN_SHEET_ID ?? "1TM5z8qv5vttBGPgC4kI2gPN-ONavt7iOXmVNHpt4GOw";
   try {
     const sheets = google.sheets({ version: "v4", auth: getAuth() });
-    const res = await sheets.spreadsheets.values.batchGet({
-      spreadsheetId: sheetId,
-      ranges: ["Churned!A3:S2000", "PODO!A3:S2000", "Upsells!A3:K2000", "Downgrades!A3:G2000"],
-    });
-    const vr = res.data.valueRanges ?? [];
-    const put = (m: Map<string, string>, domain: unknown, ids: unknown, val: unknown) => {
-      const v = String(val ?? "").trim() || "filed";
-      const d = normDomain(String(domain ?? ""));
-      if (d) m.set(d, v);
-      for (const id of String(ids ?? "").split(/[,;\s]+/)) if (id.startsWith("cus_")) m.set(id, v);
-    };
-    for (const r of (vr[0]?.values ?? []) as string[][]) put(out.churn, r[0], r[6], r[18]);
-    for (const r of (vr[1]?.values ?? []) as string[][]) put(out.podo, r[0], r[6], r[18]);
-    for (const r of (vr[2]?.values ?? []) as string[][]) put(out.upsell, r[2], r[10], r[1]);
-    for (const r of (vr[3]?.values ?? []) as string[][]) put(out.downgrade, r[0], r[1], r[6]);
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: "'Final State'!A2:P5000" });
+    const rows = (res.data.values ?? []) as string[][];
+    type Ev = { kind: string; ts: number; date: string };
+    const byKey = new Map<string, Ev[]>();
+    for (const r of rows) {
+      const status = String(r[15] ?? "").toLowerCase();
+      if (status.includes("duplicate")) continue;
+      const type = String(r[4] ?? "").trim().toLowerCase();
+      const custStatus = String(r[13] ?? "").toLowerCase();
+      let kind = "";
+      if (type === "upsell") kind = "upsell";
+      else if (type === "downgrade") kind = "downgrade";
+      else if (type === "podo") kind = "podo";
+      else if (type === "churn") kind = custStatus.includes("drop off") ? "podo" : "churn";
+      else if (type === "reactivation") kind = "reactivation";
+      if (!kind) continue;
+      const dRaw = String(r[8] ?? "").trim();
+      const dt = new Date(dRaw);
+      const ts = isNaN(dt.getTime()) ? 0 : dt.getTime();
+      const date = ts ? dt.toISOString().split("T")[0] : (dRaw || "filed");
+      const keys: string[] = [];
+      const d = normDomain(String(r[2] ?? ""));
+      if (d) keys.push(d);
+      const id = String(r[10] ?? "").trim();
+      if (id.startsWith("cus_") && !id.toLowerCase().endsWith("_dummy")) keys.push(id);
+      for (const k of keys) { const a = byKey.get(k) ?? []; a.push({ kind, ts, date }); byKey.set(k, a); }
+    }
+    for (const [k, evs] of byKey) {
+      const latest = (kinds: string[]) => evs.filter(e => kinds.includes(e.kind)).sort((a, b) => b.ts - a.ts)[0];
+      const up = latest(["upsell"]); if (up) out.upsell.set(k, up.date);
+      const dn = latest(["downgrade"]); if (dn) out.downgrade.set(k, dn.date);
+      const back = latest(["upsell", "reactivation"]);
+      const ch = latest(["churn"]); const po = latest(["podo"]);
+      // A churn / PODO counts only if it is the customer's most recent such event (a later reactivation or upsell reverses it).
+      if (ch && (!back || ch.ts >= back.ts)) out.churn.set(k, ch.date);
+      if (po && (!back || po.ts >= back.ts)) out.podo.set(k, po.date);
+    }
   } catch (e) {
-    console.warn("[readPlanChangesTracker] could not read the Upsell/Churn tracker:", e);
+    console.warn("[readPlanChangesTracker] could not read the Upsell/Churn pipeline sheet:", e);
   }
   return out;
 }
