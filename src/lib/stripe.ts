@@ -1022,7 +1022,8 @@ const subscriptionActive = !(_st === "churned" || _st === "inactive" || _isDropO
       let classification: TrackerClassification;
       if (!subscriptionActive) {
       // Only canceled subscriptions are inactive: <=3 paid = PODO, else churned
-      classification = _isDropOff ? "podo" : "churned";
+      // PODO = churned with 3 or fewer paid invoices (tracked separately); otherwise Churned.
+classification = paidCount <= 3 ? "podo" : "churned";
     } else if (initialPlanUsd > 0 && currentPlanUsd > initialPlanUsd * _UPSELL_THR) {
         classification = "upsell";
       } else {
