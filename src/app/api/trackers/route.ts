@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readCustomerMetadata, readOnboardingInitialSubs, readTrackerCache, writeTrackerCache } from "@/lib/sheets";
+import { readCustomerMetadata, readOnboardingInitialSubs, readTrackerCache, writeTrackerCache, readChurnFormDomains } from "@/lib/sheets";
 import { getOutstandingWithClassification, CustomerClassification } from "@/lib/stripe";
 
 // ── Tracker cache: in-memory + shared (hidden _tracker_cache sheet tab) ────────
@@ -13,11 +13,12 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 async function _fetchFresh(): Promise<CustomerClassification[]> {
   if (_inflight) return _inflight; // de-dup concurrent requests on this instance
   _inflight = (async () => {
-    const [metaMap, initialSubMap] = await Promise.all([
+    const [metaMap, initialSubMap, churnDomains] = await Promise.all([
       readCustomerMetadata(),
       readOnboardingInitialSubs(),
+      readChurnFormDomains(),
     ]);
-    const customers = await getOutstandingWithClassification(metaMap, initialSubMap);
+    const customers = await getOutstandingWithClassification(metaMap, initialSubMap, churnDomains);
     _cache = { customers, ts: Date.now() };
     await writeTrackerCache(customers).catch((e) => console.warn("[trackers] shared cache write failed:", e));
     return customers;
