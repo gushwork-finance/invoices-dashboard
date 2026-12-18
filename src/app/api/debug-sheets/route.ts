@@ -1,33 +1,61 @@
-﻿import { NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
+import { isAdminPassword } from "@/lib/adminAuth";
 
-// Next 15 renders GET route handlers per request by default. Next 14 built this one
-// once at deploy time. Keep it static so the upgrade does not change what it exposes.
-export const dynamic = "force-static";
+// Google Sheets connection diagnostics. Rendered per request, never prerendered into a
+// static file at build time. Disabled (404) unless DEBUG_SHEETS_ENABLED=1, and then only
+// for callers that send the admin password in the `x-admin-password` header (401 otherwise).
+// The response never includes key material, the service-account email, the sheet ID or
+// any sheet data rows.
+export const dynamic = "force-dynamic";
 
-export async function GET() {
+const NO_STORE = { "Cache-Control": "no-store" };
+
+function reply(body: Record<string, unknown>, status = 200) {
+  return NextResponse.json(body, { status, headers: NO_STORE });
+}
+
+export async function GET(req: NextRequest) {
+  if (process.env.DEBUG_SHEETS_ENABLED !== "1") {
+    return reply({ error: "Not found" }, 404);
+  }
+  if (!isAdminPassword(req.headers.get("x-admin-password"))) {
+    return reply({ error: "Unauthorized" }, 401);
+  }
+
   const log: Record<string, unknown> = {};
+  const secrets: string[] = [];
+  // Library error messages can quote their inputs: scrub known secrets, PEM blocks,
+  // long base64 runs and email addresses before returning them.
+  const safeError = (e: unknown) => {
+    let msg = e instanceof Error ? e.message : String(e);
+    for (const s of secrets) if (s) msg = msg.split(s).join("[redacted]");
+    return msg
+      .replace(/-----BEGIN[\s\S]*?(-----END[^-]*-----|$)/g, "[redacted]")
+      .replace(/[A-Za-z0-9+/=_-]{40,}/g, "[redacted]")
+      .replace(/[^\s@"'<>()]+@[^\s@"'<>()]+/g, "[redacted]")
+      .slice(0, 300);
+  };
 
   const jsonEnv = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   log.env_var_present = !!jsonEnv;
-  log.env_var_length = jsonEnv?.length ?? 0;
 
   if (!jsonEnv) {
-    return NextResponse.json({ error: "GOOGLE_SERVICE_ACCOUNT_JSON is not set", log });
+    return reply({ error: "GOOGLE_SERVICE_ACCOUNT_JSON is not set", log });
   }
 
   let creds: Record<string, string>;
   try {
     creds = JSON.parse(jsonEnv);
     log.json_parse = "OK";
-    log.client_email = creds.client_email ?? "MISSING";
-    log.private_key_present = !!creds.private_key;
-    log.private_key_starts = creds.private_key?.slice(0, 40) ?? "MISSING";
-  } catch (e) {
+  } catch {
+    // JSON.parse messages quote part of the input, so the message is not returned.
     log.json_parse = "FAILED";
-    log.json_parse_error = String(e);
-    return NextResponse.json({ error: "JSON.parse failed", log });
+    return reply({ error: "JSON.parse failed", log });
   }
+  log.client_email_present = !!creds.client_email;
+  log.private_key_present = !!creds.private_key;
+  secrets.push(creds.client_email, creds.private_key);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let auth: any;
@@ -41,18 +69,19 @@ export async function GET() {
     log.auth_build = "OK";
   } catch (e) {
     log.auth_build = "FAILED";
-    log.auth_error = String(e);
-    return NextResponse.json({ error: "Auth build failed", log });
+    log.auth_error = safeError(e);
+    return reply({ error: "Auth build failed", log });
   }
 
   const sheetId = process.env.GOOGLE_SHEET_ID;
   const tabName = process.env.GOOGLE_BIZ_TAB_NAME ?? "Customer Domain Name";
-  log.sheet_id = sheetId ?? "NOT SET";
+  log.sheet_id_configured = !!sheetId;
   log.tab_name = tabName;
 
   if (!sheetId) {
-    return NextResponse.json({ error: "GOOGLE_SHEET_ID not set", log });
+    return reply({ error: "GOOGLE_SHEET_ID not set", log });
   }
+  secrets.push(sheetId);
 
   try {
     const sheets = google.sheets({ version: "v4", auth });
@@ -61,14 +90,15 @@ export async function GET() {
       range: tabName,
     });
     const rows = res.data.values ?? [];
+    const headers = (rows[0] ?? []).map(h => String(h).slice(0, 100));
     log.sheet_read = "OK";
     log.total_rows = rows.length;
-    log.headers = rows[0] ?? [];
-    log.first_data_row = rows[1] ?? [];
+    log.header_count = headers.length;
+    log.headers = headers;
   } catch (e: unknown) {
     log.sheet_read = "FAILED";
-    log.sheet_error = e instanceof Error ? e.message : String(e);
+    log.sheet_error = safeError(e);
   }
 
-  return NextResponse.json({ log });
+  return reply({ log });
 }

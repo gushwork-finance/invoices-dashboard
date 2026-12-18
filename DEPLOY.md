@@ -64,6 +64,7 @@
    | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `your-sa@your-project.iam.gserviceaccount.com` |
    | `GOOGLE_PRIVATE_KEY` | Paste the private key (with `\n` for newlines) |
    | `GOOGLE_SHEET_ID` | The Sheet ID from step 2 |
+   | `ADMIN_PASSWORD` | Password for the dashboard's Admin Login (required: admin login is disabled when unset) |
 
 5. Click **Deploy** — Vercel builds and deploys automatically (2–3 min)
 6. Your shareable URL will be: `https://invoices-dashboard-yourname.vercel.app`
