@@ -8,7 +8,7 @@ import { getOutstandingWithClassification, CustomerClassification } from "@/lib/
 interface CacheEntry { customers: CustomerClassification[]; ts: number; }
 let _cache: CacheEntry | null = null;
 let _inflight: Promise<CustomerClassification[]> | null = null;
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes: same window as /api/invoices so O/S Customers and Trackers stay in step
 
 async function _fetchFresh(): Promise<CustomerClassification[]> {
   if (_inflight) return _inflight; // de-dup concurrent requests on this instance
@@ -139,7 +139,7 @@ else if (tab === "unmapped") filtered = customers.filter(c => c.classification =
       rows: filtered.map(c => isUpsell ? toUpsellRow(c) : toRow(c)),
 rowMonths: filtered.map(c => c.by_month ?? {}),
 });
-    res.headers.set("Cache-Control", "s-maxage=86400, stale-while-revalidate=3600");
+    res.headers.set("Cache-Control", "no-store");
     return res;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
