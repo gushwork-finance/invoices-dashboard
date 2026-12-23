@@ -501,6 +501,7 @@ export default function Dashboard() {
   const [pcError, setPcError] = useState<string|null>(null);
   const [pcSearch, setPcSearch] = useState("");
   const [pcMonths, setPcMonths] = useState<string[]>([]);
+  const [pcEvt, setPcEvt] = useState<string[]>([]);
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
   const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
   const [customerModalLoading, setCustomerModalLoading] = useState(false);
@@ -2151,7 +2152,13 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
         const monthCounts: Record<string, number> = {};
         pcData.rows.forEach(r => { const k = mKey(r); monthCounts[k] = (monthCounts[k] || 0) + 1; });
         const monthKeys = Object.keys(monthCounts).sort();
-        const byMonth = pcMonths.length ? pcData.rows.filter(r => pcMonths.includes(mKey(r))) : pcData.rows;
+        const iEvt = pcData.headers.indexOf("Event Month");
+        const eKey = (r: string[]) => (iEvt >= 0 && r[iEvt] ? String(r[iEvt]).slice(0, 7) : "none");
+        const evtCounts: Record<string, number> = {};
+        pcData.rows.forEach(r => { const k = eKey(r); evtCounts[k] = (evtCounts[k] || 0) + 1; });
+        const evtKeys = Object.keys(evtCounts).sort();
+        const byOnb = pcMonths.length ? pcData.rows.filter(r => pcMonths.includes(mKey(r))) : pcData.rows;
+        const byMonth = pcEvt.length ? byOnb.filter(r => pcEvt.includes(eKey(r))) : byOnb;
         const rows = q ? byMonth.filter(r => r.some(c => (c ?? "").toLowerCase().includes(q))) : byMonth;
         const numCols = new Set<number>();
         hdrs.forEach((h, i) => { if (h.indexOf("($)") >= 0) numCols.add(i); });
@@ -2179,7 +2186,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
           <div>
             <div style={{ display: "flex", gap: 4, borderBottom: "1px solid #e5e7eb", marginBottom: 14, flexWrap: "wrap" }}>
               {PC_TABS.map(x => (
-                <button key={x.key} onClick={() => { setPcTab(x.key); setPcSearch(""); }}
+                <button key={x.key} onClick={() => { setPcTab(x.key); setPcSearch(""); setPcEvt([]); }}
                   style={{ background: "none", border: "none", borderBottom: pcTab === x.key ? "2px solid #334155" : "2px solid transparent", padding: "10px 16px", fontSize: 14, fontWeight: pcTab === x.key ? 700 : 500, color: pcTab === x.key ? "#1f2937" : "#6b7280", cursor: "pointer" }}>
                   {x.label}{pcData.counts[x.key] !== undefined ? " (" + pcData.counts[x.key] + ")" : ""}
                 </button>
@@ -2194,6 +2201,21 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               <button onClick={downloadPC} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontWeight: 600 }}>⬇ CSV</button>
               <span style={{ color: "#9ca3af", fontSize: 12 }}>Refreshes with the main Refresh button. The first load can take about a minute.</span>
             </div>
+            {evtKeys.length > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 13, color: "#6b7280", marginRight: 4 }}>{(cur?.label ?? "Event") + " month:"}</span>
+                {evtKeys.map(k => {
+                  const on = pcEvt.includes(k);
+                  return (
+                    <button key={k} onClick={() => setPcEvt(on ? pcEvt.filter(x => x !== k) : [...pcEvt, k])}
+                      style={{ fontSize: 12, padding: "4px 10px", borderRadius: 999, cursor: "pointer", border: on ? "1px solid #334155" : "1px solid #d1d5db", background: on ? "#334155" : "#ffffff", color: on ? "#ffffff" : "#374151", fontWeight: on ? 600 : 500 }}>
+                      {mLabel(k)} ({evtCounts[k]})
+                    </button>
+                  );
+                })}
+                {pcEvt.length > 0 && <button onClick={() => setPcEvt([])} style={{ fontSize: 12, padding: "4px 10px", background: "none", border: "none", color: "#6b7280", cursor: "pointer", textDecoration: "underline" }}>Clear</button>}
+              </div>
+            )}
             {monthKeys.length > 1 && (
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 13, color: "#6b7280", marginRight: 4 }}>Onboarding month:</span>
