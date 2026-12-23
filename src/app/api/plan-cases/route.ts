@@ -7,7 +7,7 @@ import {
   normDomain,
 } from "@/lib/sheets";
 import type { OnboardingRosterRow } from "@/lib/sheets";
-import { getOutstandingWithClassification } from "@/lib/stripe";
+import { getOutstandingWithClassification, planEvents } from "@/lib/stripe";
 import type { CustomerClassification } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ const HEADERS = [
   "Domain", "Customer", "AE", "CS Owner", "Account",
   "Status (Onboarding Tracker)", "Status used", "Paid Invoices",
   "Initial Sub/Month ($)", "Current Sub/Month ($)", "Change %", "Outstanding ($)",
-  "Onboarded On", "Verify",
+  "Onboarded On", "Event Month", "Verify",
 ];
 const HEADERS_UPSELL = [...HEADERS.slice(0, 12), "Pending upsell ($)", ...HEADERS.slice(12)];
 
@@ -90,6 +90,17 @@ async function build(): Promise<Built> {
       tab = "downgrades"; // below the onboarded package, and not a temporary discount (no credit-note baseline)
     }
     if (!tab) continue;
+    // Event month: churn/PODO = onboarding month + paid invoices (Churned-sheet rule); upsell/downgrade = first paid invoice at the new plan level.
+    const evs = (planEvents.get(cid) ?? []).slice().sort((x, y) => x.t - y.t);
+    const ymOf = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 7);
+    let evtMonth = "";
+    if (tab === "upsells") { const f = evs.find(e => e.m > c.initial_plan_usd * UPSELL_THR); if (f) evtMonth = ymOf(f.t); }
+    else if (tab === "downgrades") { const f = evs.find(e => e.m > 0 && e.m < ob / UPSELL_THR); if (f) evtMonth = ymOf(f.t); }
+    else if (tab === "churned" || tab === "podo") {
+      const od = rd?.onboardingDate ?? "";
+      if (/^\d{4}-\d{2}/.test(od)) { const y = Number(od.slice(0, 4)), m = Number(od.slice(5, 7)); evtMonth = new Date(Date.UTC(y, m - 1 + c.paid_invoice_count, 1)).toISOString().slice(0, 7); }
+      else if (evs.length) { const d = new Date(evs[evs.length - 1].t * 1000); d.setUTCMonth(d.getUTCMonth() + 1); evtMonth = d.toISOString().slice(0, 7); }
+    }
 
     const base = tab === "downgrades" ? ob : c.initial_plan_usd;
     const pct = base > 0 && c.current_plan_usd > 0 ? Math.round((c.current_plan_usd / base - 1) * 100) : null;
@@ -108,7 +119,7 @@ async function build(): Promise<Built> {
       money(totalOut),
     ];
     if (tab === "upsells") line.push(money(c.outstanding_total_usd));
-    line.push(rd?.onboardingDate ?? "", flags.join("; "));
+    line.push(rd?.onboardingDate ?? "", evtMonth, flags.join("; "));
     rows[tab].push(line);
   }
 
@@ -120,7 +131,7 @@ async function build(): Promise<Built> {
     if (k && stripeDomains.has(k)) continue;
     rows.notinstripe.push([
       r.domain, "", r.ae, r.cs, "", r.status, "", "", money(r.initialSub), "", "", "",
-      r.onboardingDate, "In Onboarding Tracker but no Stripe customer found",
+      r.onboardingDate, "", "In Onboarding Tracker but no Stripe customer found",
     ]);
   }
 
