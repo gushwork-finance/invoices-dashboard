@@ -1053,12 +1053,61 @@ function _getCredBase(): Promise<Map<string, number>> {
   return p;
 }
 
+async function _fetchEveryCustomer(stripe: Stripe): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.customers.list({ limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+    for (const c of page.data) out.set(c.id, c.name ?? c.email ?? "");
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return out;
+}
+
+// Paid-invoice count (and monthly-equivalent value) for EVERY customer, by listing all paid invoices once.
+async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEnd: number; monthly: number }>): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.invoices.list({ status: "paid", limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+    for (const inv of page.data) {
+      const cid = typeof inv.customer === "string" ? inv.customer : (inv.customer as Stripe.Customer)?.id ?? "";
+      if (!cid) continue;
+      map.set(cid, (map.get(cid) ?? 0) + 1);
+      const cur = (inv.currency ?? "usd").toUpperCase();
+      let monthly = 0, cover = 0;
+      for (const ln of inv.lines?.data ?? []) {
+        const ps = ln.period?.start ?? 0, pe = ln.period?.end ?? 0;
+        cover = Math.max(cover, pe);
+        const months = Math.max(1, Math.round((pe - ps) / (86400 * 30.44)));
+        const amt = (ln.amount ?? 0) / 100;
+        monthly += (cur === "INR" ? amt / _INR_USD : amt) / months;
+      }
+      const prev = info.get(cid);
+      if (!prev) info.set(cid, { coverEnd: cover, monthly });
+      else {
+        prev.coverEnd = Math.max(prev.coverEnd, cover);
+        if (prev.monthly <= 0 && monthly > 0) prev.monthly = monthly;
+      }
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
+  return map;
+}
+
 export async function getOutstandingWithClassification(
   metaMap: CustomerMetaMap,
   initialSubMap: Map<string, { initialSub: number }>,
   _churnDomains: Set<string> = new Set(),
   onbStatus: OnbStatus = { byId: new Map(), byDomain: new Map() },
-  tracker?: PlanTracker
+  tracker?: PlanTracker,
+  includeAll: boolean = false
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
   const _perAcct = async (s: Stripe, label: "India" | "US") => {
@@ -1067,7 +1116,19 @@ export async function getOutstandingWithClassification(
     const info = new Map<string, { coverEnd: number; monthly: number }>();
     const subs = await _fetchActivePlanMap(s, canceled);
     const months = await _fetchOpenMonths(s);
-    const paid = await _fetchPaidCountsFor(s, [...open.keys()], info);
+    let paid: Map<string, number>;
+    if (includeAll) {
+      // Plan Changes tab: classify EVERY Stripe customer (paid-up and inactive too) with the same rules as the Trackers.
+      const everyone = await _fetchEveryCustomer(s);
+      for (const [cid, nm] of everyone) {
+        if (open.has(cid)) continue;
+        const meta = metaMap.get(cid);
+        open.set(cid, { customer_id: cid, account: label, customer_name: nm || "Unknown", domain: meta?.domain ?? "", cs_email: meta?.cs_email ?? "", currency: "USD", customer_status: meta?.status ?? "", d0_30: 0, d31_60: 0, d61_90: 0, d91_180: 0, d180plus: 0 });
+      }
+      paid = await _fetchPaidAllWithInfo(s, info);
+    } else {
+      paid = await _fetchPaidCountsFor(s, [...open.keys()], info);
+    }
     return { open, subs, months, paid, canceled, info };
   };
   const [_I, _U] = await Promise.all([_perAcct(india, "India"), _perAcct(us, "US")]);
@@ -1201,7 +1262,7 @@ by_month: monthsAll.get(cid) ?? {},
       if (initRow.outstanding_total_usd > 0) _extra.push(initRow);
     }
     results.push(..._extra);
-    for (let i = results.length - 1; i >= 0; i--) if (results[i].classification === "upsell" && results[i].outstanding_total_usd <= 0) results.splice(i, 1);
+    if (!includeAll) for (let i = results.length - 1; i >= 0; i--) if (results[i].classification === "upsell" && results[i].outstanding_total_usd <= 0) results.splice(i, 1);
   }
   return results.sort((a, b) => b.outstanding_total_usd - a.outstanding_total_usd);
 }
