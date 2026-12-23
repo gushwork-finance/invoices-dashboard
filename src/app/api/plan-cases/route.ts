@@ -111,7 +111,7 @@ async function build(): Promise<Built> {
     } else if (tab === "downgrades") {
       // first month MRR fell below the package and stayed below; a one-month dip (referral credit note) that returns is neither
       const lo = ob / UPSELL_THR;
-      evtMonth = mkDone.slice(1).find((k, i, arr) => arr.slice(i).every(j => { const v = mrr.get(j) ?? 0; return v > 0 && v < lo; })) ?? "";
+      evtMonth = mk.find((k, i) => mk.slice(i).every(j => { const v = mrr.get(j) ?? 0; return v > 0 && v < lo; })) ?? mk.find(k => { const v = mrr.get(k) ?? 0; return v > 0 && v < lo; }) ?? "";
     }
     else if (tab === "churned" || tab === "podo") {
       const od = rd?.onboardingDate ?? "";
