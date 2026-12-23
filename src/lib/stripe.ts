@@ -1069,6 +1069,12 @@ async function _fetchEveryCustomer(stripe: Stripe): Promise<Map<string, string>>
 
 // Paid-invoice count (and monthly-equivalent value) for EVERY customer, by listing all paid invoices once.
 // Per-customer paid-invoice timeline (created time + monthly-equivalent USD), filled only by the all-customers scan; used for upsell/downgrade month.
+// Net-of-credit-notes factor: a wrongly raised invoice that was credited back counts as 0, a partly credited one counts for what is left.
+function _cfac(inv: Stripe.Invoice): number {
+  const tot = inv.total ?? 0;
+  const cr = (inv.pre_payment_credit_notes_amount ?? 0) + (inv.post_payment_credit_notes_amount ?? 0);
+  return tot > 0 && cr > 0 ? Math.max(0, (tot - cr) / tot) : 1;
+}
 export const planEvents = new Map<string, { ps: number; n: number; m: number }[]>(); // per invoice line: service start, months covered, monthly-equivalent USD
 async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEnd: number; monthly: number }>): Promise<Map<string, number>> {
   const map = new Map<string, number>();
@@ -1089,7 +1095,7 @@ async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEn
         const amt = (ln.amount ?? 0) / 100;
         monthly += (cur === "INR" ? amt / _INR_USD : amt) / months;
       }
-      let _pe = planEvents.get(cid); if (!_pe) { _pe = []; planEvents.set(cid, _pe); } for (const ln of inv.lines?.data ?? []) { const ps0 = ln.period?.start ?? inv.created; const pe0 = ln.period?.end ?? ps0; const nm = Math.max(1, Math.round((pe0 - ps0) / (86400 * 30.44))); const a0 = (ln.amount ?? 0) / 100; _pe.push({ ps: ps0, n: nm, m: (cur === "INR" ? a0 / _INR_USD : a0) / nm }); }
+      let _pe = planEvents.get(cid); if (!_pe) { _pe = []; planEvents.set(cid, _pe); } for (const ln of inv.lines?.data ?? []) { const ps0 = ln.period?.start ?? inv.created; const pe0 = ln.period?.end ?? ps0; const nm = Math.max(1, Math.round((pe0 - ps0) / (86400 * 30.44))); const a0 = (ln.amount ?? 0) / 100; _pe.push({ ps: ps0, n: nm, m: _cfac(inv) * (cur === "INR" ? a0 / _INR_USD : a0) / nm }); }
 const prev = info.get(cid);
       if (!prev) info.set(cid, { coverEnd: cover, monthly });
       else {
@@ -1121,7 +1127,7 @@ async function _collectOpenEvents(stripe: Stripe): Promise<void> {
         const pe0 = ln.period?.end ?? ps0;
         const nm = Math.max(1, Math.round((pe0 - ps0) / (86400 * 30.44)));
         const a0 = (ln.amount ?? 0) / 100;
-        pe.push({ ps: ps0, n: nm, m: (cur === "INR" ? a0 / _INR_USD : a0) / nm });
+        pe.push({ ps: ps0, n: nm, m: _cfac(inv) * (cur === "INR" ? a0 / _INR_USD : a0) / nm });
       }
     }
     hasMore = page.has_more;
