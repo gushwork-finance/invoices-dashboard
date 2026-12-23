@@ -33,7 +33,7 @@ interface Built {
   asOf: string;
 }
 
-const TTL_MS = 5 * 60 * 1000;
+const TTL_MS = 30 * 60 * 1000; // full Stripe scan is heavy, keep it for 30 min (Refresh button forces a rebuild)
 let _cache: { data: Built; ts: number } | null = null;
 let _inflight: Promise<Built> | null = null;
 
@@ -115,6 +115,7 @@ async function build(): Promise<Built> {
   const stripeCids = new Set<string>(byCust.keys());
   for (const r of roster) {
     if (r.stripeIds.some(id => stripeCids.has(id))) continue;
+    if (/pre.?onboarding|to be onboarded/i.test(r.status)) continue; // never became billing customers
     const k = normDomain(r.domain);
     if (k && stripeDomains.has(k)) continue;
     rows.notinstripe.push([
