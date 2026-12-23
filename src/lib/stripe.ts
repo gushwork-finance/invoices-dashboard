@@ -1068,6 +1068,8 @@ async function _fetchEveryCustomer(stripe: Stripe): Promise<Map<string, string>>
 }
 
 // Paid-invoice count (and monthly-equivalent value) for EVERY customer, by listing all paid invoices once.
+// Per-customer paid-invoice timeline (created time + monthly-equivalent USD), filled only by the all-customers scan; used for upsell/downgrade month.
+export const planEvents = new Map<string, { t: number; m: number }[]>();
 async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEnd: number; monthly: number }>): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   let startingAfter: string | undefined;
@@ -1087,7 +1089,8 @@ async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEn
         const amt = (ln.amount ?? 0) / 100;
         monthly += (cur === "INR" ? amt / _INR_USD : amt) / months;
       }
-      const prev = info.get(cid);
+      let _pe = planEvents.get(cid); if (!_pe) { _pe = []; planEvents.set(cid, _pe); } _pe.push({ t: inv.created, m: monthly });
+const prev = info.get(cid);
       if (!prev) info.set(cid, { coverEnd: cover, monthly });
       else {
         prev.coverEnd = Math.max(prev.coverEnd, cover);
@@ -1110,7 +1113,8 @@ export async function getOutstandingWithClassification(
   includeAll: boolean = false
 ): Promise<CustomerClassification[]> {
   const { india, us } = getStripeClients();
-  const _perAcct = async (s: Stripe, label: "India" | "US") => {
+  if (includeAll) planEvents.clear();
+const _perAcct = async (s: Stripe, label: "India" | "US") => {
     const open = await _fetchOpenAggs(s, label, metaMap);
     const canceled = new Set<string>();
     const info = new Map<string, { coverEnd: number; monthly: number }>();
