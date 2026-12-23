@@ -80,18 +80,7 @@ async function build(): Promise<Built> {
     if (trkStatus && !trkInactive && c.paid_invoice_count === 0) flags.push("Active in tracker but no paid invoice in Stripe");
 
     const ob = initialSubMap.get((c.domain ?? "").toLowerCase().trim())?.initialSub ?? 0;
-    let tab: Tab | null = null;
-    if (c.classification === "upsell") tab = "upsells";
-    else if (c.classification === "churned") tab = "churned";
-    else if (c.classification === "podo") tab = "podo";
-    else if ((c.classification === "active3plus" || c.classification === "new")
-      && ob > 0 && c.paid_invoice_count > 0 && c.current_plan_usd > 0
-      && c.current_plan_usd < ob / UPSELL_THR && c.initial_plan_usd <= Math.round(ob) + 1) {
-      tab = "downgrades"; // below the onboarded package, and not a temporary discount (no credit-note baseline)
-    }
-    if (!tab) continue;
-    // Event month: churn/PODO = onboarding month + paid invoices (Churned-sheet rule); upsell/downgrade = first paid invoice at the new plan level.
-    const mrr = new Map<string, number>(); // monthly MRR billed (paid + open), spread over each invoice line's service months
+    const mrr = new Map<string, number>(); // monthly MRR billed (paid + open), spread over each invoice line's service months (upfront invoices count per month covered)
     const nowYm = new Date().toISOString().slice(0, 7);
     for (const e of (planEvents.get(cid) ?? [])) {
       const d0 = new Date(e.ps * 1000);
@@ -103,15 +92,34 @@ async function build(): Promise<Built> {
     }
     const mk = [...mrr.keys()].sort();
     const mkDone = mk.filter(k => k < nowYm); // the running month may still be partly invoiced
+    // Downgrade = MRR fell >5% below its prior level (initial package or post-upsell level) and stayed lower. A one-month dip that reverts (referral credit note) is ignored.
+    let dgMonth = "", dgFrom = 0;
+    if (!trkInactive && (c.classification === "upsell" || c.classification === "active3plus" || c.classification === "new")) {
+      const curV = mrr.get(nowYm) ?? 0;
+      for (let i = 1; i < mkDone.length; i++) {
+        const p1 = mrr.get(mkDone[i - 1]) ?? 0;
+        const p2 = i >= 2 ? (mrr.get(mkDone[i - 2]) ?? 0) : p1;
+        const prev = Math.min(p1, p2);
+        if (prev <= 0) continue;
+        const lo = prev / UPSELL_THR;
+        const tail = mkDone.slice(i);
+        const held = tail.every(j => { const x = mrr.get(j) ?? 0; return x > 0 && x < lo; });
+        if (held && (tail.length >= 2 || (curV > 0 && curV < lo))) { dgMonth = mkDone[i]; dgFrom = prev; break; }
+      }
+    }
+    const tabs: Tab[] = [];
+    if (c.classification === "upsell") tabs.push("upsells");
+    else if (c.classification === "churned") tabs.push("churned");
+    else if (c.classification === "podo") tabs.push("podo");
+    if (dgMonth) tabs.push("downgrades");
+    for (const tab of tabs) {
     let evtMonth = "";
     if (tab === "upsells") {
       // first month MRR went above the onboarded package and stayed above it
       const hi = c.initial_plan_usd * UPSELL_THR;
       evtMonth = mkDone.find((k, i) => mkDone.slice(i).every(j => (mrr.get(j) ?? 0) > hi)) ?? mk.find(k => (mrr.get(k) ?? 0) > hi) ?? "";
     } else if (tab === "downgrades") {
-      // first month MRR fell below the package and stayed below; a one-month dip (referral credit note) that returns is neither
-      const lo = ob / UPSELL_THR;
-      evtMonth = mk.find((k, i) => mk.slice(i).every(j => { const v = mrr.get(j) ?? 0; return v > 0 && v < lo; })) ?? mk.find(k => { const v = mrr.get(k) ?? 0; return v > 0 && v < lo; }) ?? "";
+      evtMonth = dgMonth;
     }
     else if (tab === "churned" || tab === "podo") {
       const od = rd?.onboardingDate ?? "";
@@ -119,7 +127,7 @@ async function build(): Promise<Built> {
       else if (mk.length) { const [yy, mm] = mk[mk.length - 1].split("-").map(Number); evtMonth = new Date(Date.UTC(yy, mm, 1)).toISOString().slice(0, 7); }
     }
 
-    const base = tab === "downgrades" ? ob : c.initial_plan_usd;
+    const base = tab === "downgrades" ? (dgFrom || ob) : c.initial_plan_usd;
     const pct = base > 0 && c.current_plan_usd > 0 ? Math.round((c.current_plan_usd / base - 1) * 100) : null;
     const line = [
       c.domain || rd?.domain || c.customer_name,
@@ -137,9 +145,11 @@ async function build(): Promise<Built> {
     ];
     if (tab === "upsells") line.push(money(c.outstanding_total_usd));
     // Every event must carry a month: fall back to the latest billed month, then the onboarding month, and flag it.
-    if (!evtMonth) { evtMonth = mk.length ? mk[mk.length - 1] : (rd?.onboardingDate ?? "").slice(0, 7); if (evtMonth) flags.push("Event month estimated (no clear MRR change found)"); }
-    line.push(rd?.onboardingDate ?? "", evtMonth, flags.join("; "));
-    rows[tab].push(line);
+    let est = false;
+    if (!evtMonth) { evtMonth = mk.length ? mk[mk.length - 1] : (rd?.onboardingDate ?? "").slice(0, 7); if (evtMonth) est = true; }
+    line.push(rd?.onboardingDate ?? "", evtMonth, (est ? [...flags, "Event month estimated (no clear MRR change found)"] : flags).join("; "));
+      rows[tab].push(line);
+    }
   }
 
   const stripeCids = new Set<string>(byCust.keys());
