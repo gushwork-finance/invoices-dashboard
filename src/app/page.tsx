@@ -500,6 +500,7 @@ export default function Dashboard() {
   const [pcLoading, setPcLoading] = useState(false);
   const [pcError, setPcError] = useState<string|null>(null);
   const [pcSearch, setPcSearch] = useState("");
+  const [pcMonths, setPcMonths] = useState<string[]>([]);
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
   const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
   const [customerModalLoading, setCustomerModalLoading] = useState(false);
@@ -2144,7 +2145,14 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
         ];
         const hdrs = pcData.headers;
         const q = pcSearch.trim().toLowerCase();
-        const rows = q ? pcData.rows.filter(r => r.some(c => (c ?? "").toLowerCase().includes(q))) : pcData.rows;
+        const iOnb = pcData.headers.indexOf("Onboarded On");
+        const mKey = (r: string[]) => (iOnb >= 0 && r[iOnb] ? String(r[iOnb]).slice(0, 7) : "none");
+        const mLabel = (k: string) => { if (k === "none") return "No date"; const [y, m] = k.split("-"); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m) - 1] + " " + y; };
+        const monthCounts: Record<string, number> = {};
+        pcData.rows.forEach(r => { const k = mKey(r); monthCounts[k] = (monthCounts[k] || 0) + 1; });
+        const monthKeys = Object.keys(monthCounts).sort();
+        const byMonth = pcMonths.length ? pcData.rows.filter(r => pcMonths.includes(mKey(r))) : pcData.rows;
+        const rows = q ? byMonth.filter(r => r.some(c => (c ?? "").toLowerCase().includes(q))) : byMonth;
         const numCols = new Set<number>();
         hdrs.forEach((h, i) => { if (h.indexOf("($)") >= 0) numCols.add(i); });
         const num = (v: string) => parseFloat(String(v).replace(/[$,]/g, "")) || 0;
@@ -2186,6 +2194,21 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               <button onClick={downloadPC} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontWeight: 600 }}>⬇ CSV</button>
               <span style={{ color: "#9ca3af", fontSize: 12 }}>Refreshes with the main Refresh button. The first load can take about a minute.</span>
             </div>
+            {monthKeys.length > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 13, color: "#6b7280", marginRight: 4 }}>Onboarding month:</span>
+                {monthKeys.map(k => {
+                  const on = pcMonths.includes(k);
+                  return (
+                    <button key={k} onClick={() => setPcMonths(on ? pcMonths.filter(x => x !== k) : [...pcMonths, k])}
+                      style={{ fontSize: 12, padding: "4px 10px", borderRadius: 999, cursor: "pointer", border: on ? "1px solid #334155" : "1px solid #d1d5db", background: on ? "#334155" : "#ffffff", color: on ? "#ffffff" : "#374151", fontWeight: on ? 600 : 500 }}>
+                      {mLabel(k)} ({monthCounts[k]})
+                    </button>
+                  );
+                })}
+                {pcMonths.length > 0 && <button onClick={() => setPcMonths([])} style={{ fontSize: 12, padding: "4px 10px", background: "none", border: "none", color: "#6b7280", cursor: "pointer", textDecoration: "underline" }}>Clear</button>}
+              </div>
+            )}
             {pcError && <div style={{ ...S.toast, marginBottom: 12 }}>Could not load: {pcError}</div>}
             {pcLoading ? (
               <div style={{ padding: 48, textAlign: "center", color: "#6b7280" }}>Loading from Stripe and the Onboarding Tracker...</div>
