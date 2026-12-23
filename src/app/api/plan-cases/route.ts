@@ -94,8 +94,12 @@ async function build(): Promise<Built> {
     const evs = (planEvents.get(cid) ?? []).slice().sort((x, y) => x.t - y.t);
     const ymOf = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 7);
     let evtMonth = "";
-    if (tab === "upsells") { const f = evs.find(e => e.m > c.initial_plan_usd * UPSELL_THR); if (f) evtMonth = ymOf(f.t); }
-    else if (tab === "downgrades") { const f = evs.find(e => e.m > 0 && e.m < ob / UPSELL_THR); if (f) evtMonth = ymOf(f.t); }
+    // Add up everything billed per month (upsells are often a separate invoice), then take the first month that crosses the threshold.
+    const moSum = new Map<string, number>();
+    for (const e of evs) { const k = ymOf(e.t); moSum.set(k, (moSum.get(k) ?? 0) + e.m); }
+    const moKeys = [...moSum.keys()].sort();
+    if (tab === "upsells") { const f = moKeys.find(k => (moSum.get(k) ?? 0) > c.initial_plan_usd * UPSELL_THR); if (f) evtMonth = f; }
+    else if (tab === "downgrades") { const f = moKeys.slice(1).find(k => { const v = moSum.get(k) ?? 0; return v > 0 && v < ob / UPSELL_THR; }); if (f) evtMonth = f; }
     else if (tab === "churned" || tab === "podo") {
       const od = rd?.onboardingDate ?? "";
       if (/^\d{4}-\d{2}/.test(od)) { const y = Number(od.slice(0, 4)), m = Number(od.slice(5, 7)); evtMonth = new Date(Date.UTC(y, m - 1 + c.paid_invoice_count, 1)).toISOString().slice(0, 7); }
