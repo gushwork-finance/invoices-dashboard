@@ -136,6 +136,8 @@ async function build(): Promise<Built> {
       money(totalOut),
     ];
     if (tab === "upsells") line.push(money(c.outstanding_total_usd));
+    // Every event must carry a month: fall back to the latest billed month, then the onboarding month, and flag it.
+    if (!evtMonth) { evtMonth = mk.length ? mk[mk.length - 1] : (rd?.onboardingDate ?? "").slice(0, 7); if (evtMonth) flags.push("Event month estimated (no clear MRR change found)"); }
     line.push(rd?.onboardingDate ?? "", evtMonth, flags.join("; "));
     rows[tab].push(line);
   }
