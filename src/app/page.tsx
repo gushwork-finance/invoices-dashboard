@@ -494,6 +494,7 @@ export default function Dashboard() {
   const [trackerSubTab, setTrackerSubTab] = useState<"upsells"|"onboarding"|"active3plus"|"new"|"churned"|"unmapped"|"consolidated">("upsells");
   const [trackerData, setTrackerData] = useState<{headers:string[],rows:string[][]}>({headers:[],rows:[]});
   const [trackerLoading, setTrackerLoading] = useState(false);
+  const [trackerVersion, setTrackerVersion] = useState(0);
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
   const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
   const [customerModalLoading, setCustomerModalLoading] = useState(false);
@@ -513,7 +514,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
     if (isRefresh) setRefreshing(true); else setLoading(true);
     setError(null);
     // Also bust trackers cache when refreshing so Trackers tab picks up fresh Stripe data
-    if (isRefresh) fetch("/api/trackers?refresh=true").catch(()=>{});
+    const _trk: Promise<unknown> = isRefresh ? fetch("/api/trackers?refresh=true", { cache: "no-store" }).catch(()=>{}) : Promise.resolve();
     fetch(isRefresh ? "/api/invoices?bust=1" : "/api/invoices")
       .then(r => r.json())
       .then(d => {
@@ -522,7 +523,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
         setLastUpdated(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
       })
       .catch(e => setError(e.message))
-      .finally(() => { setLoading(false); setRefreshing(false); });
+      .finally(() => { _trk.finally(() => { setTrackerVersion(v => v + 1); setLoading(false); setRefreshing(false); }); });
   }, []);
 
   const loadLedger = useCallback((bust = false) => {
@@ -601,12 +602,12 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
     if (activeTab === "trackers") {
       setExpandedCSMs(new Set());
       setTrackerLoading(true);
-      fetch('/api/trackers?tab=' + trackerSubTab)
+      fetch('/api/trackers?tab=' + trackerSubTab + '&v=' + trackerVersion, { cache: 'no-store' })
         .then(r => r.json())
         .then((d: {headers:string[],rows:string[][],rowMonths?:Record<string, number[]>[]}) => { setTrackerData({headers:d.headers,rows:d.rows}); setTrackerRowMonths(d.rowMonths ?? []); setTrackerLoading(false); })
         .catch(() => setTrackerLoading(false));
     }
-  }, [activeTab, trackerSubTab]);
+  }, [activeTab, trackerSubTab, trackerVersion]);
 
   useEffect(()=>{
     if(!customerModal)return;
