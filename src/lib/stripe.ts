@@ -1069,7 +1069,7 @@ async function _fetchEveryCustomer(stripe: Stripe): Promise<Map<string, string>>
 
 // Paid-invoice count (and monthly-equivalent value) for EVERY customer, by listing all paid invoices once.
 // Per-customer paid-invoice timeline (created time + monthly-equivalent USD), filled only by the all-customers scan; used for upsell/downgrade month.
-export const planEvents = new Map<string, { t: number; m: number }[]>();
+export const planEvents = new Map<string, { ps: number; n: number; m: number }[]>(); // per invoice line: service start, months covered, monthly-equivalent USD
 async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEnd: number; monthly: number }>): Promise<Map<string, number>> {
   const map = new Map<string, number>();
   let startingAfter: string | undefined;
@@ -1089,7 +1089,7 @@ async function _fetchPaidAllWithInfo(stripe: Stripe, info: Map<string, { coverEn
         const amt = (ln.amount ?? 0) / 100;
         monthly += (cur === "INR" ? amt / _INR_USD : amt) / months;
       }
-      let _pe = planEvents.get(cid); if (!_pe) { _pe = []; planEvents.set(cid, _pe); } _pe.push({ t: inv.created, m: monthly });
+      let _pe = planEvents.get(cid); if (!_pe) { _pe = []; planEvents.set(cid, _pe); } for (const ln of inv.lines?.data ?? []) { const ps0 = ln.period?.start ?? inv.created; const pe0 = ln.period?.end ?? ps0; const nm = Math.max(1, Math.round((pe0 - ps0) / (86400 * 30.44))); const a0 = (ln.amount ?? 0) / 100; _pe.push({ ps: ps0, n: nm, m: (cur === "INR" ? a0 / _INR_USD : a0) / nm }); }
 const prev = info.get(cid);
       if (!prev) info.set(cid, { coverEnd: cover, monthly });
       else {
@@ -1102,6 +1102,32 @@ const prev = info.get(cid);
     if (!page.data.length) hasMore = false;
   }
   return map;
+}
+
+// Open (unpaid) invoices also count as billed MRR for the plan-change month.
+async function _collectOpenEvents(stripe: Stripe): Promise<void> {
+  let startingAfter: string | undefined;
+  let hasMore = true;
+  while (hasMore) {
+    const page = await stripe.invoices.list({ status: "open", limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+    for (const inv of page.data) {
+      const cid = typeof inv.customer === "string" ? inv.customer : (inv.customer as Stripe.Customer)?.id ?? "";
+      if (!cid) continue;
+      const cur = (inv.currency ?? "usd").toUpperCase();
+      let pe = planEvents.get(cid);
+      if (!pe) { pe = []; planEvents.set(cid, pe); }
+      for (const ln of inv.lines?.data ?? []) {
+        const ps0 = ln.period?.start ?? inv.created;
+        const pe0 = ln.period?.end ?? ps0;
+        const nm = Math.max(1, Math.round((pe0 - ps0) / (86400 * 30.44)));
+        const a0 = (ln.amount ?? 0) / 100;
+        pe.push({ ps: ps0, n: nm, m: (cur === "INR" ? a0 / _INR_USD : a0) / nm });
+      }
+    }
+    hasMore = page.has_more;
+    startingAfter = page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    if (!page.data.length) hasMore = false;
+  }
 }
 
 export async function getOutstandingWithClassification(
@@ -1130,6 +1156,7 @@ const _perAcct = async (s: Stripe, label: "India" | "US") => {
         open.set(cid, { customer_id: cid, account: label, customer_name: nm || "Unknown", domain: meta?.domain ?? "", cs_email: meta?.cs_email ?? "", currency: "USD", customer_status: meta?.status ?? "", d0_30: 0, d31_60: 0, d61_90: 0, d91_180: 0, d180plus: 0 });
       }
       paid = await _fetchPaidAllWithInfo(s, info);
+await _collectOpenEvents(s);
     } else {
       paid = await _fetchPaidCountsFor(s, [...open.keys()], info);
     }
