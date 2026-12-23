@@ -111,20 +111,20 @@ const fmtDate = (d: string | null | undefined) => {
 };
 
 const AGING_COLORS: Record<AgingBucket, string> = {
-  "0-30": "#64748b",
-  "31-60": "#b45309",
-  "61-90": "#c2410c",
-  "90-180": "#b91c1c",
-  "180+": "#7f1d1d",
+  "0-30": "#6b7280",
+  "31-60": "#5b6472",
+  "61-90": "#4b5563",
+  "90-180": "#b4635d",
+  "180+": "#9a3b36",
 };
 const agingColor = (b: AgingBucket) => AGING_COLORS[b];
 const BUCKETS: AgingBucket[] = ["0-30", "31-60", "61-90", "90-180", "180+"];
 
 function statusStyle(s: string): React.CSSProperties {
   const base: React.CSSProperties = { borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, display: "inline-block" };
-  if (s === "Active")   return { ...base, color: "#166534", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 6, fontSize: 12, fontWeight: 600 };
+  if (s === "Active")   return { ...base, color: "#3f6f57", background: "#f4f7f5", border: "1px solid #dbe6df", borderRadius: 6, fontSize: 12, fontWeight: 600 };
   if (s === "Inactive") return { ...base, color: "#64748b", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, fontSize: 12, fontWeight: 600 };
-  if (s === "Churned")  return { ...base, color: "#991b1b", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 6, fontSize: 12, fontWeight: 600 };
+  if (s === "Churned")  return { ...base, color: "#9a3b36", background: "#fbf0ef", border: "1px solid #f0d6d4", borderRadius: 6, fontSize: 12, fontWeight: 600 };
   return { ...base, color: "#374151", background: "#f3f4f6", border: "1px solid #d1d5db" };
 }
 
@@ -144,16 +144,16 @@ const acctStyle = (_a: string): React.CSSProperties =>
   ({ background: "#f8fafc", color: "#475569", padding: "2px 8px", borderRadius: 4, fontSize: 12, fontWeight: 600, border: "1px solid #e2e8f0" });
 
 function dsoColor(d: number) {
-  if (d > 90) return "#b91c1c";
-  if (d > 60) return "#92400e";
-  if (d > 30) return "#78350f";
-  return "#166534";
+  if (d > 90) return "#9a3b36";
+  if (d > 60) return "#6b7280";
+  if (d > 30) return "#6b7280";
+  return "#6b7280";
 }
 function dsoBg(d: number) {
-  if (d > 90) return "#fef2f2";
-  if (d > 60) return "#fefce8";
-  if (d > 30) return "#fefce8";
-  return "#f0fdf4";
+  if (d > 90) return "#fbf0ef";
+  if (d > 60) return "#f3f4f6";
+  if (d > 30) return "#f3f4f6";
+  return "#f3f4f6";
 }
 
 function invoiceStatusStyle(s: string): React.CSSProperties {
@@ -251,10 +251,10 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
 
   return (
     <div style={{ fontFamily: "inherit" }}>
-      <div style={{ fontSize: 13, fontWeight: 800, color: "#4338ca", marginBottom: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ fontSize: 13, fontWeight: 800, color: "#334155", marginBottom: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         📬 Collection Sequence
         <span style={{ fontWeight: 600, color: "#64748b" }}>{domain}</span>
-        <span style={{ fontSize: 13, background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "2px 8px", fontWeight: 700 }}>
+        <span style={{ fontSize: 13, background: "#eef1f5", color: "#475569", borderRadius: 20, padding: "2px 8px", fontWeight: 700 }}>
           {entries.length} {entries.length === 1 ? "touchpoint" : "touchpoints"}
         </span>
       </div>
@@ -272,12 +272,12 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
             return (
               <div key={e.id} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0 }}>
-                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#ede9fe", color: "#6366f1", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{idx + 1}</div>
+                  <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#eef1f5", color: "#475569", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{idx + 1}</div>
                   {idx < entries.length - 1 && <div style={{ width: 2, height: 20, background: "#e2e8f0" }} />}
                 </div>
                 <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", flex: 1, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, color: "#4338ca" }}>{e.seqLabel}</span>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: "#334155" }}>{e.seqLabel}</span>
                     <span style={{ fontSize: 10, color: "#94a3b8" }}>{fmtDate(e.date)}</span>
                     <span style={{ fontSize: 10, fontWeight: 700, color: sm.color, background: sm.color + "18", borderRadius: 10, padding: "1px 7px", border: `1px solid ${sm.color}44` }}>
                       {sm.label}
@@ -356,7 +356,7 @@ function CollectionLog({ custKey, domain }: { custKey: string; domain: string })
             />
           </div>
           <button onClick={addEntry}
-            style={{ fontSize: 12, background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontWeight: 700, whiteSpace: "nowrap" as const, flexShrink: 0 }}>
+            style={{ fontSize: 12, background: "#475569", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontWeight: 700, whiteSpace: "nowrap" as const, flexShrink: 0 }}>
             + Log
           </button>
         </div>
@@ -391,7 +391,7 @@ function CustomerTrackerModal({domain,name,onClose,data,loading,allInvoices}:{do
             <div style={{overflowX:'auto'}}>
               <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
                 <thead><tr>{['Invoice #','Invoice Date','Due Date','Days Overdue','Amount (USD)','Aging'].map((h,i)=>(<th key={i} style={{padding:'6px 8px',background:'#f8fafc',color:'#475569',fontWeight:600,textAlign:(i>=3?'right':'left') as 'right'|'left',borderBottom:'1px solid #e2e8f0',whiteSpace:'nowrap'}}>{h}</th>))}</tr></thead>
-                <tbody>{[...custInvs].sort((a,b)=>b.days_overdue-a.days_overdue).map((inv,ri)=>{const bI=bktOrder.indexOf(inv.aging_bucket);const col=bI>=0?AC5[Math.min(bI,4)]:'#6b7280';return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'6px 8px'}}>{inv.invoice_url?<a href={inv.invoice_url} target="_blank" rel="noreferrer" style={{color:'#6366f1',textDecoration:'underline'}}>{inv.invoice_number||inv.id}</a>:(inv.invoice_number||inv.id)}</td><td style={{padding:'6px 8px',color:'#6b7280'}}>{inv.invoice_date||'—'}</td><td style={{padding:'6px 8px',color:'#6b7280'}}>{inv.due_date||'—'}</td><td style={{padding:'6px 8px',textAlign:'right',color:inv.days_overdue>0?col:'#10b981',fontWeight:600}}>{inv.days_overdue>0?inv.days_overdue+'d overdue':'Not due'}</td><td style={{padding:'6px 8px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{inv.amount_usd.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})}</td><td style={{padding:'6px 8px',textAlign:'right'}}><span style={{background:'#fef3c7',color:'#92400e',borderRadius:4,padding:'2px 6px',fontSize:11,fontWeight:600}}>{inv.aging_bucket}</span></td></tr>);})}</tbody>
+                <tbody>{[...custInvs].sort((a,b)=>b.days_overdue-a.days_overdue).map((inv,ri)=>{const bI=bktOrder.indexOf(inv.aging_bucket);const col=bI>=0?AC5[Math.min(bI,4)]:'#6b7280';return(<tr key={ri} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'6px 8px'}}>{inv.invoice_url?<a href={inv.invoice_url} target="_blank" rel="noreferrer" style={{color:'#475569',textDecoration:'underline'}}>{inv.invoice_number||inv.id}</a>:(inv.invoice_number||inv.id)}</td><td style={{padding:'6px 8px',color:'#6b7280'}}>{inv.invoice_date||'—'}</td><td style={{padding:'6px 8px',color:'#6b7280'}}>{inv.due_date||'—'}</td><td style={{padding:'6px 8px',textAlign:'right',color:inv.days_overdue>0?col:'#10b981',fontWeight:600}}>{inv.days_overdue>0?inv.days_overdue+'d overdue':'Not due'}</td><td style={{padding:'6px 8px',textAlign:'right',fontWeight:700,color:'#0f172a'}}>{inv.amount_usd.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})}</td><td style={{padding:'6px 8px',textAlign:'right'}}><span style={{background:'#fef3c7',color:'#92400e',borderRadius:4,padding:'2px 6px',fontSize:11,fontWeight:600}}>{inv.aging_bucket}</span></td></tr>);})}</tbody>
               </table>
             </div>
           </div>
@@ -1599,9 +1599,9 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
   // ── Sub-components ────────────────────────────────────────────────────────
   const sel: React.CSSProperties = { fontSize: 13, border: "1px solid #e2e8f0", borderRadius: 6, padding: "4px 6px", background: "#fff", cursor: "pointer", width: "100%", color: "#374151" };
   const FTh = ({ children, sticky }: { children?: React.ReactNode; sticky?: boolean }) =>
-    <th style={{ padding: "4px 14px 8px", borderBottom: "2px solid #0f172a", background: "#253347", position: "sticky" as const, top: 46, zIndex: sticky ? 25 : 9, ...(sticky ? { left: 0 } : {}) }}>{children}</th>;
+    <th style={{ padding: "4px 14px 8px", borderBottom: "1px solid #e5e7eb", background: "#fafafa", position: "sticky" as const, top: 46, zIndex: sticky ? 25 : 9, ...(sticky ? { left: 0 } : {}) }}>{children}</th>;
   const Th = ({ label, col, color, sticky }: { label: string; col: keyof CustRow; color?: string; sticky?: boolean }) => (
-    <th onClick={() => toggleSort(col)} style={{ ...S.th, color: color ?? "#475569", cursor: "pointer", userSelect: "none", ...(sticky ? { position: "sticky" as const, left: 0, zIndex: 20, background: "#1e293b" } : {}) }}>
+    <th onClick={() => toggleSort(col)} style={{ ...S.th, color: "#6b7280", cursor: "pointer", userSelect: "none", ...(sticky ? { position: "sticky" as const, left: 0, zIndex: 20, background: "#f3f4f6" } : {}) }}>
       {label}{sortCol === col ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
     </th>
   );
@@ -1617,14 +1617,14 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
   // ── Aging mode toggle ─────────────────────────────────────────────────────
   const AgingModeToggle = () => (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5, whiteSpace: "nowrap" }}>Age from:</span>
-      <div style={{ display: "flex", background: "rgba(255,255,255,0.08)", borderRadius: 7, padding: 2, gap: 1 }}>
+      <span style={{ fontSize: 13, color: "#6b7280", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.5, whiteSpace: "nowrap" }}>Age from:</span>
+      <div style={{ display: "flex", background: "#f3f4f6", borderRadius: 7, padding: 2, gap: 1 }}>
         <button
           onClick={() => setAgingMode("due_date")}
           style={{
             fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
-            background: agingMode === "due_date" ? "#6366f1" : "transparent",
-            color: agingMode === "due_date" ? "#fff" : "#94a3b8",
+            background: agingMode === "due_date" ? "#dfe3e9" : "transparent",
+            color: agingMode === "due_date" ? "#1f2937" : "#6b7280",
             transition: "all 0.15s",
           }}>
           Due Date
@@ -1633,8 +1633,8 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
           onClick={() => setAgingMode("invoice_date")}
           style={{
             fontSize: 13, fontWeight: 700, padding: "4px 12px", borderRadius: 5, border: "none", cursor: "pointer",
-            background: agingMode === "invoice_date" ? "#6366f1" : "transparent",
-            color: agingMode === "invoice_date" ? "#fff" : "#94a3b8",
+            background: agingMode === "invoice_date" ? "#dfe3e9" : "transparent",
+            color: agingMode === "invoice_date" ? "#1f2937" : "#6b7280",
             transition: "all 0.15s",
           }}>
           Invoice Date
@@ -1665,16 +1665,16 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "#0f172a" }}>
+    <div style={{ display: "flex", minHeight: "100vh", background: "#1e2432" }}>
 
       {/* ── SIDEBAR ── */}
-      <aside style={{ width: sidebarOpen ? 230 : 0, minHeight: "100vh", background: "#0f172a", display: "flex", flexDirection: "column", borderRight: sidebarOpen ? "1px solid #1e293b" : "none", flexShrink: 0, overflow: "hidden", transition: "width 0.2s ease" }}>
-        <div style={{ padding: "24px 20px 18px", borderBottom: "1px solid #1e293b" }}>
+      <aside style={{ width: sidebarOpen ? 230 : 0, minHeight: "100vh", background: "#1e2432", display: "flex", flexDirection: "column", borderRight: sidebarOpen ? "1px solid #2c3446" : "none", flexShrink: 0, overflow: "hidden", transition: "width 0.2s ease" }}>
+        <div style={{ padding: "24px 20px 18px", borderBottom: "1px solid #2c3446" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 36, height: 36, background: "linear-gradient(135deg,#4f46e5,#7c3aed)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>📊</div>
+            <div style={{ width: 36, height: 36, background: "#475569", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>📊</div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 800, color: "#f8fafc", letterSpacing: -0.3 }}>Invoices</div>
-              <div style={{ fontSize: 10, color: "#475569", fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase" as const }}>Outstanding · AR</div>
+              <div style={{ fontSize: 10, color: "#9aa3b5", fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase" as const }}>Outstanding · AR</div>
             </div>
           </div>
         </div>
@@ -1685,13 +1685,13 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
             { key: "trackers", label: "Trackers",       icon: "📊" },
           ] as const).map(({ key, label, icon }) => (
             <button key={key} onClick={() => { setActiveTab(key); setBizF("All"); setPmTabExpanded(false); }}
-              style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "#2c3446" : "transparent", color: activeTab === key ? "#ffffff" : "#cbd2de", borderLeft: activeTab === key ? "3px solid #94a3b8" : "3px solid transparent", transition: "all 0.15s" }}>
               <span style={{ fontSize: 16 }}>{icon}</span>{label}
             </button>
           ))}
           {isAdmin && (
             <>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "#334155", letterSpacing: 0.8, textTransform: "uppercase" as const, padding: "12px 12px 4px", marginTop: 4 }}>Admin</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "#7d869a", letterSpacing: 0.8, textTransform: "uppercase" as const, padding: "12px 12px 4px", marginTop: 4 }}>Admin</div>
               {([
                 { key: "active",      label: "Active",       icon: "✅" },
                 { key: "inactive",    label: "Inactive",     icon: "⏸" },
@@ -1702,23 +1702,23 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                 { key: "creditNotes", label: "Credit Notes", icon: "📝" }
               ] as const).map(({ key, label, icon }) => (
                 <button key={key} onClick={() => { setActiveTab(key as typeof activeTab); setBizF("All"); setPmTabExpanded(false); }}
-                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "rgba(99,102,241,0.18)" : "transparent", color: activeTab === key ? "#a5b4fc" : "#94a3b8", borderLeft: activeTab === key ? "3px solid #6366f1" : "3px solid transparent", transition: "all 0.15s" }}>
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, textAlign: "left" as const, width: "100%", background: activeTab === key ? "#2c3446" : "transparent", color: activeTab === key ? "#ffffff" : "#cbd2de", borderLeft: activeTab === key ? "3px solid #94a3b8" : "3px solid transparent", transition: "all 0.15s" }}>
                   <span style={{ fontSize: 16 }}>{icon}</span>{label}
                 </button>
               ))}
             </>
           )}
         </nav>
-        <div style={{ padding: "14px 16px", borderTop: "1px solid #1e293b", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ padding: "14px 16px", borderTop: "1px solid #2c3446", display: "flex", flexDirection: "column", gap: 8 }}>
           <a href="https://docs.google.com/spreadsheets/d/1tDWKr1nD7unYiCJAu76J3Vbi-n69otfJdqAZfN7JXys" target="_blank" rel="noreferrer"
-            style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#64748b", textDecoration: "none", fontWeight: 600, padding: "6px 10px", borderRadius: 7, background: "rgba(255,255,255,0.04)" }}>
+            style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#aab2c0", textDecoration: "none", fontWeight: 600, padding: "6px 10px", borderRadius: 7, background: "rgba(255,255,255,0.04)" }}>
             <span>📄</span> Open Sheet ↗
           </a>
-          {lastUpdated && <div style={{ fontSize: 10, color: "#334155", paddingLeft: 2 }}>Updated {lastUpdated}</div>}
+          {lastUpdated && <div style={{ fontSize: 10, color: "#8a93a3", paddingLeft: 2 }}>Updated {lastUpdated}</div>}
           <button
             onClick={() => { if (isAdmin) { setIsAdmin(false); try { sessionStorage.removeItem("dash_admin"); } catch {} if (!["all","ledger"].includes(activeTab)) setActiveTab("all"); } else { setShowAdminModal(true); } }}
             title={isAdmin ? "Logout admin" : "Admin login"}
-            style={{ display: "flex", alignItems: "center", gap: 7, background: isAdmin ? "rgba(251,191,36,0.1)" : "transparent", border: `1px solid ${isAdmin ? "rgba(251,191,36,0.3)" : "#1e293b"}`, borderRadius: 7, padding: "7px 10px", cursor: "pointer", fontSize: 12, color: isAdmin ? "#fbbf24" : "#475569", fontWeight: 600, width: "100%" }}>
+            style={{ display: "flex", alignItems: "center", gap: 7, background: isAdmin ? "rgba(251,191,36,0.1)" : "transparent", border: `1px solid ${isAdmin ? "rgba(251,191,36,0.3)" : "#3a4358"}`, borderRadius: 7, padding: "7px 10px", cursor: "pointer", fontSize: 12, color: isAdmin ? "#fbbf24" : "#aab2c0", fontWeight: 600, width: "100%" }}>
             {isAdmin ? "🔓 Admin On" : "🔒 Admin Login"}
           </button>
         </div>
@@ -1727,7 +1727,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
       {/* ── MAIN CONTENT ── */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "#f8fafc", minWidth: 0 }}>
         {/* Top bar */}
-        <div style={{ background: "#0f172a", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #1e293b", flexShrink: 0, flexWrap: "wrap", gap: 12 }}>
+        <div style={{ background: "#1e2432", padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #2c3446", flexShrink: 0, flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <button onClick={() => setSidebarOpen(o => !o)} title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
               style={{ background: "transparent", border: "1px solid #334155", borderRadius: 7, color: "#94a3b8", cursor: "pointer", fontSize: 16, padding: "5px 10px", lineHeight: 1, flexShrink: 0 }}>
@@ -1735,7 +1735,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
             </button>
             <div>
               <h1 style={{ fontSize: 18, fontWeight: 800, color: "#f8fafc", margin: 0, letterSpacing: -0.3 }}>Outstanding Invoices</h1>
-              <p style={{ fontSize: 12, color: "#475569", margin: "2px 0 0" }}>Customer-wise · India + US · 1 USD = {data?.inrPerUsd} INR</p>
+              <p style={{ fontSize: 12, color: "#9aa3b5", margin: "2px 0 0" }}>Customer-wise · India + US · 1 USD = {data?.inrPerUsd} INR</p>
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -1757,11 +1757,11 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
             {/* KPI tiles row */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 14, marginBottom: 14 }}>
               {[
-                { label: "Total Outstanding", val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#4f46e5", bg: "#eef2ff", icon: "💰" },
-                { label: "Avg DSO",           val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#0284c7", bg: "#f0f9ff", icon: "📅" },
-                { label: "Past Due",          val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#dc2626", bg: "#fef2f2", icon: "⚠️" },
-                { label: "90+ Days (Critical)",val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                sub: "critical aging",                  color: "#b91c1c", bg: "#fff1f2", icon: "🔴" },
-                { label: "Current (0–30d)",   val: fmtUSD(agingTot["0-30"]||0),                                           sub: "within terms",                    color: "#15803d", bg: "#f0fdf4", icon: "✅" },
+                { label: "Total Outstanding", val: fmtUSD(grandTotal),                                                    sub: `${displayRows.length} customers`, color: "#1f2937", bg: "#ffffff", icon: "" },
+                { label: "Avg DSO",           val: `${aggregateDSO}d`,                                                     sub: "days outstanding",                color: "#1f2937", bg: "#ffffff", icon: "" },
+                { label: "Past Due",          val: pastDueCnt.toString(),                                                  sub: "invoices overdue",                color: "#1f2937", bg: "#ffffff", icon: "" },
+                { label: "90+ Days (Critical)",val: fmtUSD((agingTot["90-180"]||0)+(agingTot["180+"]||0)),                sub: "critical aging",                  color: "#9a3b36", bg: "#ffffff", icon: "" },
+                { label: "Current (0–30d)",   val: fmtUSD(agingTot["0-30"]||0),                                           sub: "within terms",                    color: "#1f2937", bg: "#ffffff", icon: "" },
               ].map(({ label, val, sub, color, bg, icon }) => (
                 <div key={label} style={{ background: bg, borderRadius: 12, padding: "16px 18px", boxShadow: "0 2px 8px rgba(0,0,0,0.07)", border: `1px solid ${color}25`, position: "relative" as const, overflow: "hidden" as const }}>
                   <div style={{ position: "absolute" as const, right: 12, top: 10, fontSize: 24, opacity: 0.15 }}>{icon}</div>
@@ -1773,15 +1773,15 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
             </div>
             {/* Business type breakdown — compact inline strip */}
             {activeTab === "all" && bizStats.length > 0 && (
-              <div style={{ background: "#1e293b", borderRadius: 10, padding: "12px 18px", boxShadow: "0 1px 4px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" as const }}>By Type</div>
+              <div style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: 10, padding: "12px 18px", boxShadow: "none", display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#6b7280", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" as const }}>By Type</div>
                 {bizStats.map(({ biz, total, count, dso }) => {
                   const [fg] = bizColor(biz);
                   return (
-                    <div key={biz} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", borderRadius: 8, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}>
+                    <div key={biz} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", borderRadius: 8, background: "#f3f4f6", border: "1px solid #e5e7eb" }}>
                       <span style={{ fontSize: 13, fontWeight: 700, color: fg }}>{biz}</span>
-                      <span style={{ fontSize: 14, fontWeight: 800, color: "#f1f5f9" }}>{fmtUSD(total)}</span>
-                      <span style={{ fontSize: 13, color: "#64748b" }}>{count}c</span>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: "#1f2937" }}>{fmtUSD(total)}</span>
+                      <span style={{ fontSize: 13, color: "#6b7280" }}>{count}c</span>
                       {dso > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: dsoColor(dso), background: `${dsoBg(dso)}22`, borderRadius: 20, padding: "1px 7px", border: `1px solid ${dsoColor(dso)}44` }}>DSO {dso}d</span>}
                     </div>
                   );
@@ -1843,7 +1843,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   })
                   .catch(() => setAdminError("Network error. Try again."));
               }}
-                style={{ padding: "9px 20px", borderRadius: 8, border: "none", background: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
+                style={{ padding: "9px 20px", borderRadius: 8, border: "none", background: "#475569", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
                 Login
               </button>
             </div>
@@ -1862,13 +1862,13 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
             <button
               onClick={() => loadLedger(true)}
               disabled={ledgerLoading}
-              style={{ fontSize: 12, background: "rgba(99,102,241,0.08)", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
+              style={{ fontSize: 12, background: "#f3f4f6", color: "#475569", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
               {ledgerLoading ? "⟳ Loading..." : "⟳ Refresh"}
             </button>
-            <button onClick={downloadLedgerSummaryCSV} style={{ fontSize: 12, background: "#f0fdf4", color: "#16a34a", border: "1px solid #86efac", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+            <button onClick={downloadLedgerSummaryCSV} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
               ⬇ CSV (Summary)
             </button>
-            <button onClick={downloadLedgerInvoicesCSV} style={{ fontSize: 12, background: "#eff6ff", color: "#2563eb", border: "1px solid #93c5fd", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+            <button onClick={downloadLedgerInvoicesCSV} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
               ⬇ CSV (Invoices)
             </button>
             <button onClick={downloadLedgerExcel} style={{ fontSize: 12, background: "#f0f9ff", color: "#0369a1", border: "1px solid #7dd3fc", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
@@ -1968,7 +1968,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                       </td></tr>
                     ) : ledgerRows.map((cust, i) => {
                       const isExp = ledgerExpanded.has(cust.customer_id);
-                      const rowBg = i % 2 === 0 ? "#fff" : "#fafbff";
+                      const rowBg = i % 2 === 0 ? "#fff" : "#fafafa";
                       const [bizFg, bizBg, bizBorder] = cust.business ? bizColor(cust.business) : ["#6b7280", "#f3f4f6", "#e5e7eb"];
 
                       return (
@@ -1976,7 +1976,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                           <tr
                             key={cust.customer_id}
                             style={{ background: rowBg }}
-                            onMouseEnter={e => (e.currentTarget.style.background = "#f0f4ff")}
+                            onMouseEnter={e => (e.currentTarget.style.background = "#f3f4f6")}
                             onMouseLeave={e => (e.currentTarget.style.background = rowBg)}>
                             <td style={S.td}>
                               <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a", cursor: 'pointer', textDecoration: 'underline' }} onClick={() => setCustomerModal({domain: cust.domain || '', name: cust.customer_name || cust.domain || ''})}>{cust.domain || "—"}</div>
@@ -1989,15 +1989,15 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                             <td style={S.td}><span style={{ fontSize: 12, color: "#475569" }}>{cust.cs_email?.split("@")[0] || "—"}</span></td>
                             <td style={S.td}>
                               {cust.collection_method === "charge_automatically"
-                                ? <span style={{ background: "#ede9fe", color: "#6366f1", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #c4b5fd" }}>🤖 Auto</span>
+                                ? <span style={{ background: "#eef1f5", color: "#475569", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #c4b5fd" }}>🤖 Auto</span>
                                 : <span style={{ background: "#fef9c3", color: "#92400e", borderRadius: 20, padding: "3px 10px", fontSize: 13, fontWeight: 700, border: "1px solid #fde68a" }}>📧 Manual</span>}
                             </td>
                             <td style={{ ...S.td, fontSize: 12, color: "#475569" }}>{fmtDate(cust.first_invoice_date)}</td>
                             <td style={{ ...S.td, fontSize: 12, color: "#475569" }}>{fmtDate(cust.latest_invoice_date)}</td>
-                            <td style={{ ...S.td, fontWeight: 700, color: "#4338ca", cursor: "pointer", userSelect: "none" }}
+                            <td style={{ ...S.td, fontWeight: 700, color: "#334155", cursor: "pointer", userSelect: "none" }}
                               onClick={() => toggleLedgerExpand(cust.customer_id)}>
                               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                <span style={{ fontSize: 10, background: "#ede9fe", color: "#6366f1", borderRadius: 10, padding: "2px 8px", fontWeight: 700 }}>
+                                <span style={{ fontSize: 10, background: "#eef1f5", color: "#475569", borderRadius: 10, padding: "2px 8px", fontWeight: 700 }}>
                                   {isExp ? "▲" : "▼"} {cust.invoices.length}
                                 </span>
                               </div>
@@ -2005,7 +2005,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                             <td style={S.td}>
                               <button
                                 onClick={() => toggleLedgerExpand(cust.customer_id)}
-                                style={{ fontSize: 13, background: isExp ? "#ede9fe" : "#f8fafc", color: "#6366f1", border: "1px solid #c4b5fd", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontWeight: 600 }}>
+                                style={{ fontSize: 13, background: isExp ? "#ede9fe" : "#f8fafc", color: "#475569", border: "1px solid #c4b5fd", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontWeight: 600 }}>
                                 {isExp ? "▲ Collapse" : "▼ View Invoices"}
                               </button>
                             </td>
@@ -2016,7 +2016,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                             <>
                               <tr style={{ background: "#f5f3ff" }}>
                                 <td colSpan={10} style={{ padding: "6px 14px 4px", borderLeft: "3px solid #818cf8" }}>
-                                  <div style={{ display: "flex", gap: 20, fontSize: 10, fontWeight: 700, color: "#6366f1", textTransform: "uppercase" as const, letterSpacing: 0.6 }}>
+                                  <div style={{ display: "flex", gap: 20, fontSize: 10, fontWeight: 700, color: "#475569", textTransform: "uppercase" as const, letterSpacing: 0.6 }}>
                                     <span style={{ minWidth: 130 }}>Invoice #</span>
                                     <span style={{ minWidth: 100 }}>Invoice Date</span>
                                     <span style={{ minWidth: 100 }}>Due Date</span>
@@ -2031,7 +2031,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                                 <tr key={inv.id} style={{ background: "#f5f3ff", borderLeft: "3px solid #818cf8" }}>
                                   <td colSpan={10} style={{ padding: "7px 14px", borderBottom: "1px solid #ede9fe" }}>
                                     <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-                                      <span style={{ minWidth: 130, fontFamily: "monospace", color: "#6366f1", fontWeight: 700, fontSize: 12 }}>
+                                      <span style={{ minWidth: 130, fontFamily: "monospace", color: "#475569", fontWeight: 700, fontSize: 12 }}>
                                         {inv.invoice_number}
                                       </span>
                                       <span style={{ minWidth: 100, fontSize: 12, color: "#475569" }}>
@@ -2059,7 +2059,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                                       <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                         {inv.invoice_url && (
                                           <a href={inv.invoice_url} target="_blank" rel="noreferrer"
-                                            style={{ fontSize: 13, color: "#6366f1", background: "#ede9fe", border: "1px solid #c4b5fd", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
+                                            style={{ fontSize: 13, color: "#475569", background: "#ede9fe", border: "1px solid #c4b5fd", borderRadius: 6, padding: "3px 8px", fontWeight: 600, textDecoration: "none" }}>
                                             🔗 View
                                           </a>
                                         )}
@@ -2122,13 +2122,13 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               <button
                 onClick={() => setPlanViewMode("tier")}
                 style={{ fontSize: 12, fontWeight: 700, padding: "6px 14px", borderRadius: 6, border: "none", cursor: "pointer",
-                  background: planViewMode === "tier" ? "#6366f1" : "transparent", color: planViewMode === "tier" ? "#fff" : "#64748b" }}>
+                  background: planViewMode === "tier" ? "#475569" : "transparent", color: planViewMode === "tier" ? "#fff" : "#64748b" }}>
                 🎚 Subscription Tier
               </button>
               <button
                 onClick={() => setPlanViewMode("revenue")}
                 style={{ fontSize: 12, fontWeight: 700, padding: "6px 14px", borderRadius: 6, border: "none", cursor: "pointer",
-                  background: planViewMode === "revenue" ? "#6366f1" : "transparent", color: planViewMode === "revenue" ? "#fff" : "#64748b" }}>
+                  background: planViewMode === "revenue" ? "#475569" : "transparent", color: planViewMode === "revenue" ? "#fff" : "#64748b" }}>
                 💰 Monthly Revenue
               </button>
             </div>
@@ -2142,10 +2142,10 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                 <button
                   onClick={loadPlanChanges}
                   disabled={planLoading}
-                  style={{ fontSize: 12, background: "rgba(99,102,241,0.08)", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
+                  style={{ fontSize: 12, background: "#f3f4f6", color: "#475569", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
                   {planLoading ? "⟳ Checking..." : "⟳ Check for changes"}
                 </button>
-                <button onClick={downloadPlanCSV} style={{ fontSize: 12, background: "#f0fdf4", color: "#16a34a", border: "1px solid #86efac", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+                <button onClick={downloadPlanCSV} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
                   ⬇ CSV
                 </button>
                 <button onClick={downloadPlanExcel} style={{ fontSize: 12, background: "#f0f9ff", color: "#0369a1", border: "1px solid #7dd3fc", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
@@ -2157,10 +2157,10 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                 <button
                   onClick={() => loadLedger(true)}
                   disabled={ledgerLoading}
-                  style={{ fontSize: 12, background: "rgba(99,102,241,0.08)", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
+                  style={{ fontSize: 12, background: "#f3f4f6", color: "#475569", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
                   {ledgerLoading ? "⟳ Loading..." : "⟳ Refresh"}
                 </button>
-                <button onClick={downloadRevenueCSV} style={{ fontSize: 12, background: "#f0fdf4", color: "#16a34a", border: "1px solid #86efac", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+                <button onClick={downloadRevenueCSV} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
                   ⬇ CSV
                 </button>
                 <button onClick={downloadRevenueExcel} style={{ fontSize: 12, background: "#f0f9ff", color: "#0369a1", border: "1px solid #7dd3fc", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
@@ -2205,7 +2205,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   </thead>
                   <tbody>
                     {planCurrentRows.map((c, i) => {
-                      const rowBg = i % 2 === 0 ? "#fff" : "#fafbff";
+                      const rowBg = i % 2 === 0 ? "#fff" : "#fafafa";
                       const statusStyle: React.CSSProperties =
                         c.status === "Upgrade"   ? { color: "#065f46", background: "#d1fae5", border: "1px solid #6ee7b7" } :
                         c.status === "Downgrade" ? { color: "#7f1d1d", background: "#fee2e2", border: "1px solid #fca5a5" } :
@@ -2315,7 +2315,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                         </button>
                         <button
                           onClick={() => setPlanMonthPickerOpen(false)}
-                          style={{ fontSize: 13, color: "#6366f1", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                          style={{ fontSize: 13, color: "#475569", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                           Done
                         </button>
                       </div>
@@ -2341,7 +2341,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                         <div style={{ fontWeight: 600 }}>No plan changes detected yet</div>
                       </td></tr>
                     ) : planRows.map((c, i) => {
-                      const rowBg = i % 2 === 0 ? "#fff" : "#fafbff";
+                      const rowBg = i % 2 === 0 ? "#fff" : "#fafafa";
                       const typeStyle: React.CSSProperties =
                         c.change_type === "Upgrade"   ? { color: "#065f46", background: "#d1fae5", border: "1px solid #6ee7b7" } :
                         c.change_type === "Downgrade" ? { color: "#7f1d1d", background: "#fee2e2", border: "1px solid #fca5a5" } :
@@ -2470,7 +2470,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                             </button>
                             <button
                               onClick={() => setRevenueMonthPickerOpen(false)}
-                              style={{ fontSize: 13, color: "#6366f1", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                              style={{ fontSize: 13, color: "#475569", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
                               Done
                             </button>
                           </div>
@@ -2525,7 +2525,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                             </td></tr>
                           )
                         ) : revenueEvents.map((e, i) => {
-                          const rowBg = i % 2 === 0 ? "#fff" : "#fafbff";
+                          const rowBg = i % 2 === 0 ? "#fff" : "#fafafa";
                           const chipStyle = (t: string): React.CSSProperties =>
                             t === "Upgrade"   ? { color: "#065f46", background: "#d1fae5", border: "1px solid #6ee7b7" } :
                             t === "Downgrade" ? { color: "#7f1d1d", background: "#fee2e2", border: "1px solid #fca5a5" } :
@@ -2612,21 +2612,21 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
       {activeTab !== "ledger" && activeTab !== "planChanges" && activeTab !== "invoiceDump" && activeTab !== "creditNotes" && activeTab !== "trackers" && (
         <>
           {/* ── AGING BREAKDOWN STRIP ── */}
-          <div style={{ background: "#1e293b", borderRadius: 12, padding: "14px 20px", boxShadow: "0 2px 8px rgba(0,0,0,0.12)", marginBottom: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: "#64748b", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" }}>Aging Breakdown</div>
+          <div style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: 12, padding: "14px 20px", boxShadow: "none", marginBottom: 14, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <div style={{ fontSize: 10, fontWeight: 800, color: "#6b7280", textTransform: "uppercase" as const, letterSpacing: 0.8, whiteSpace: "nowrap" }}>Aging Breakdown</div>
             <div style={{ flex: 1, height: 8, borderRadius: 6, overflow: "hidden", display: "flex", minWidth: 140 }}>
               {BUCKETS.map(b => agingTot[b] > 0 ? <div key={b} title={`${b}d: ${fmtUSD(agingTot[b])}`} style={{ flex: agingTot[b], background: agingColor(b), minWidth: 2 }} /> : null)}
             </div>
             {BUCKETS.filter(b => agingTot[b] > 0).map(b => (
               <div key={b} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, padding: "4px 10px", borderRadius: 8, background: `${agingColor(b)}28`, border: `1px solid ${agingColor(b)}55` }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: agingColor(b) }}>{fmtUSD(agingTot[b])}</div>
-                <div style={{ fontSize: 10, color: "#94a3b8", whiteSpace: "nowrap" }}>{b}d · {displayRows.filter(r => bucketCount(r, b) > 0).length}c</div>
+                <div style={{ fontSize: 10, color: "#6b7280", whiteSpace: "nowrap" }}>{b}d · {displayRows.filter(r => bucketCount(r, b) > 0).length}c</div>
               </div>
             ))}
           </div>
 
           {/* ── AGING MODE TOGGLE ── */}
-          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 16, background: "#253347", padding: "10px 18px", borderRadius: 10, flexWrap: "wrap" }}>
+          <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 16, background: "#ffffff", border: "1px solid #e5e7eb", padding: "10px 18px", borderRadius: 10, flexWrap: "wrap" }}>
             <AgingModeToggle />
           </div>
 
@@ -2669,10 +2669,10 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <div style={{ display: "flex", width: 140, height: 10, borderRadius: 5, overflow: "hidden", gap: 1 }}>
-                      <div style={{ flex: autoPayStats.autoPay, background: "#6366f1", minWidth: 4 }} />
+                      <div style={{ flex: autoPayStats.autoPay, background: "#475569", minWidth: 4 }} />
                       <div style={{ flex: autoPayStats.manual,  background: "#f59e0b", minWidth: 4 }} />
                     </div>
-                    <span style={{ fontSize: 12, color: "#6366f1", fontWeight: 700 }}>{autoPayStats.autoPayPct}% auto pay</span>
+                    <span style={{ fontSize: 12, color: "#475569", fontWeight: 700 }}>{autoPayStats.autoPayPct}% auto pay</span>
                     <span style={{ fontSize: 12, color: "#64748b" }}>({autoPayStats.autoPay} of {autoPayStats.total} total customers)</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
@@ -2702,7 +2702,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                       <div style={{ fontSize: 12, color: "#991b1b" }}>
                         customers · {fmtUSD(grandTotal)} outstanding
                       </div>
-                      <div style={{ fontSize: 13, color: "#6366f1", marginTop: 6, fontWeight: 600 }}>
+                      <div style={{ fontSize: 13, color: "#475569", marginTop: 6, fontWeight: 600 }}>
                         {pmTabExpanded ? "▲ Collapse list" : "▼ Click to see customer list"}
                       </div>
                     </div>
@@ -2731,10 +2731,10 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               </button>
             )}
             <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-              <button onClick={downloadARCSV} style={{ fontSize: 12, background: "#f0fdf4", color: "#16a34a", border: "1px solid #86efac", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+              <button onClick={downloadARCSV} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
                 ⬇ CSV (filtered)
               </button>
-              <button onClick={downloadDSOCSV} style={{ fontSize: 12, background: "#eff6ff", color: "#2563eb", border: "1px solid #93c5fd", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+              <button onClick={downloadDSOCSV} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
                 ⬇ CSV (all DSO)
               </button>
             </div>
@@ -2755,9 +2755,9 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   <Th label={agingMode === "invoice_date" ? "31–60d (inv)" : "31–60d"}  col="b31_60"   color="#f59e0b" />
                   <Th label={agingMode === "invoice_date" ? "61–90d (inv)" : "61–90d"}  col="b61_90"   color="#f97316" />
                   <Th label={agingMode === "invoice_date" ? "90–180d (inv)" : "90–180d"} col="b90_180"  color="#ef4444" />
-                  <Th label={agingMode === "invoice_date" ? "180+d (inv)" : "180+d"}   col="b180plus" color="#7c3aed" />
-                  <Th label="Total (USD)"  col="total"    color="#4f46e5" />
-                  <Th label="DSO"          col="dso_days" color="#6366f1" />
+                  <Th label={agingMode === "invoice_date" ? "180+d (inv)" : "180+d"}   col="b180plus" color="#64748b" />
+                  <Th label="Total (USD)"  col="total"    color="#475569" />
+                  <Th label="DSO"          col="dso_days" color="#475569" />
                 </tr>
                 <tr style={{ background: "#f8fafc" }}>
                   <FTh sticky><input style={{ ...sel, padding: "4px 8px" }} placeholder="Domain..." value={search} onChange={e => setSearch(e.target.value)} /></FTh>
@@ -2819,7 +2819,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   ? <tr><td colSpan={13} style={{ textAlign: "center", padding: 48, color: "#94a3b8" }}>
                       <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
                       <div style={{ fontWeight: 600, marginBottom: 4 }}>No customers match your filters</div>
-                      <button onClick={resetFilters} style={{ color: "#6366f1", background: "none", border: "none", cursor: "pointer", textDecoration: "underline", fontSize: 13 }}>Clear all filters</button>
+                      <button onClick={resetFilters} style={{ color: "#475569", background: "none", border: "none", cursor: "pointer", textDecoration: "underline", fontSize: 13 }}>Clear all filters</button>
                     </td></tr>
                   : paginatedRows
                       .filter(r => (activeTab === "autopay" || activeTab === "manual") ? r.total > 0 : true)
@@ -2827,12 +2827,12 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                       const isExp = expanded.has(r.key);
                       const invs  = (invoicesByKey.get(r.key) ?? []).sort((a, b) => b.days_overdue - a.days_overdue);
                       const [bizFg, bizBg, bizBorder] = r.business ? bizColor(r.business) : ["#6b7280", "#f3f4f6", "#e5e7eb"];
-                      const rowBg = i % 2 === 0 ? "#fff" : "#fafbff";
+                      const rowBg = i % 2 === 0 ? "#fff" : "#fafafa";
                       return (
                         <>
                           <tr key={r.key}
                             style={{ background: rowBg, transition: "background 0.15s" }}
-                            onMouseEnter={e => (e.currentTarget.style.background = "#f0f4ff")}
+                            onMouseEnter={e => (e.currentTarget.style.background = "#f3f4f6")}
                             onMouseLeave={e => (e.currentTarget.style.background = rowBg)}>
                             <td style={{ ...S.td, position: "sticky", left: 0, zIndex: 2, background: "inherit", boxShadow: "2px 0 4px rgba(0,0,0,0.06)" }}>
                               <div style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{r.domain || "--"}</div>
@@ -2853,18 +2853,18 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                                     </div>;
                                   })()
                                 : r.collection_method === "charge_automatically"
-                                  ? <span style={{ background: "#f0f9ff", color: "#0369a1", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #bae6fd", whiteSpace: "nowrap" }}>Auto</span>
+                                  ? <span style={{ background: "#f3f4f6", color: "#4b5563", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #e5e7eb", whiteSpace: "nowrap" }}>Auto</span>
                                   : <span style={{ background: "#f8fafc", color: "#475569", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #cbd5e1", whiteSpace: "nowrap" }}>Manual</span>}
                             </td>
-                            <td style={{ ...S.td, color: "#334155", fontWeight: 700 }}>{r.b0_30   > 0 ? fmtUSD(r.b0_30)   : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#b45309", fontWeight: 700 }}>{r.b31_60  > 0 ? fmtUSD(r.b31_60)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#c2410c", fontWeight: 700 }}>{r.b61_90  > 0 ? fmtUSD(r.b61_90)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#b91c1c", fontWeight: 700 }}>{r.b90_180 > 0 ? fmtUSD(r.b90_180) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
-                            <td style={{ ...S.td, color: "#7f1d1d", fontWeight: 700 }}>{r.b180plus > 0 ? fmtUSD(r.b180plus) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#1f2937", fontWeight: 500 }}>{r.b0_30   > 0 ? fmtUSD(r.b0_30)   : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#1f2937", fontWeight: 500 }}>{r.b31_60  > 0 ? fmtUSD(r.b31_60)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#1f2937", fontWeight: 500 }}>{r.b61_90  > 0 ? fmtUSD(r.b61_90)  : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#9a3b36", fontWeight: 600 }}>{r.b90_180 > 0 ? fmtUSD(r.b90_180) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
+                            <td style={{ ...S.td, color: "#9a3b36", fontWeight: 600 }}>{r.b180plus > 0 ? fmtUSD(r.b180plus) : <span style={{ color: "#e2e8f0" }}>—</span>}</td>
                             <td style={{ ...S.td, fontWeight: 800, color: "#1e293b", cursor: "pointer", userSelect: "none" }} onClick={() => toggleExpand(r.key)}>
                               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 {fmtUSD(r.total)}
-                                <span style={{ fontSize: 10, background: "#ede9fe", color: "#6366f1", borderRadius: 10, padding: "1px 6px", fontWeight: 700 }}>{isExp ? "▲" : "▼"} {r.invoice_count}</span>
+                                <span style={{ fontSize: 10, background: "#eef1f5", color: "#475569", borderRadius: 10, padding: "1px 6px", fontWeight: 700 }}>{isExp ? "▲" : "▼"} {r.invoice_count}</span>
                               </div>
                             </td>
                             <td style={S.td}>
@@ -2874,7 +2874,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                                   : <span style={{ color: "#cbd5e1", fontSize: 12 }}>--</span>}
                                 <button
                                   onClick={e => { e.stopPropagation(); toggleColLog(r.key); }}
-                                  style={{ fontSize: 10, background: colLogOpen.has(r.key) ? "rgba(99,102,241,0.14)" : "transparent", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 6, padding: "2px 7px", cursor: "pointer", fontWeight: 700, whiteSpace: "nowrap" as const }}>
+                                  style={{ fontSize: 10, background: colLogOpen.has(r.key) ? "#e5e7eb" : "transparent", color: "#475569", border: "1px solid #c7d2fe", borderRadius: 6, padding: "2px 7px", cursor: "pointer", fontWeight: 700, whiteSpace: "nowrap" as const }}>
                                   {colLogOpen.has(r.key) ? "📋 Close" : "📋 Log"}
                                 </button>
                               </div>
@@ -2883,7 +2883,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                           {isExp && invs.map(inv => (
                             <tr key={inv.id} style={{ background: "#f5f3ff", borderLeft: "3px solid #818cf8" }}>
                               <td style={{ ...S.td, paddingLeft: 20, fontSize: 12 }} colSpan={2}>
-                                <span style={{ fontFamily: "monospace", color: "#6366f1", fontWeight: 700 }}>{inv.invoice_number}</span>
+                                <span style={{ fontFamily: "monospace", color: "#475569", fontWeight: 700 }}>{inv.invoice_number}</span>
                                 {inv.description && <div style={{ fontSize: 13, color: "#94a3b8", marginTop: 2 }}>{inv.description.slice(0, 60)}</div>}
                               </td>
                               <td style={{ ...S.td, fontSize: 12 }}>
@@ -2903,17 +2903,17 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                                   {agingMode === "invoice_date" ? inv.aging_bucket_from_invoice : inv.aging_bucket}
                                 </span>
                               </td>
-                              <td style={{ ...S.td, fontWeight: 700, fontSize: 13, color: "#4338ca" }} colSpan={8}>
+                              <td style={{ ...S.td, fontWeight: 700, fontSize: 13, color: "#334155" }} colSpan={8}>
                                 {fmtUSD(inv.amount_usd)}
                                 {inv.currency !== "USD" && <span style={{ fontSize: 13, color: "#94a3b8", marginLeft: 6 }}>{inv.currency} {inv.amount_due.toLocaleString()}</span>}
                                 {inv.failure_code && <span title={inv.failure_message ?? undefined} style={{ marginLeft: 10, background: "#fee2e2", color: "#dc2626", borderRadius: 10, padding: "2px 8px", fontSize: 10, fontWeight: 700, border: "1px solid #fca5a5", cursor: "help" }}>⚠ {(inv.decline_code || inv.failure_code).replace(/_/g, " ")}</span>}
-                                {inv.invoice_pdf && <a href={inv.invoice_pdf} target="_blank" rel="noreferrer" download style={{ marginLeft: 12, color: "#6366f1", fontSize: 12, fontWeight: 600 }}>⬇ Download PDF</a>}
+                                {inv.invoice_pdf && <a href={inv.invoice_pdf} target="_blank" rel="noreferrer" download style={{ marginLeft: 12, color: "#475569", fontSize: 12, fontWeight: 600 }}>⬇ Download PDF</a>}
                               </td>
                             </tr>
                           ))}
                           {colLogOpen.has(r.key) && (
                             <tr style={{ background: "#f5f3ff" }}>
-                              <td colSpan={13} style={{ padding: "16px 20px 20px", borderLeft: "3px solid #6366f1", borderBottom: "2px solid #c7d2fe" }}>
+                              <td colSpan={13} style={{ padding: "16px 20px 20px", borderLeft: "3px solid #94a3b8", borderBottom: "1px solid #e5e7eb" }}>
                                 <CollectionLog custKey={r.key} domain={r.domain || r.customer_name} />
                               </td>
                             </tr>
@@ -2938,8 +2938,8 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                     <td style={{ ...S.td, color: "#f59e0b", fontWeight: 800 }}>{fmtUSD(agingTot["31-60"])}</td>
                     <td style={{ ...S.td, color: "#f97316", fontWeight: 800 }}>{fmtUSD(agingTot["61-90"])}</td>
                     <td style={{ ...S.td, color: "#ef4444", fontWeight: 800 }}>{fmtUSD(agingTot["90-180"])}</td>
-                    <td style={{ ...S.td, color: "#7c3aed", fontWeight: 800 }}>{fmtUSD(agingTot["180+"])}</td>
-                    <td style={{ ...S.td, color: "#4338ca", fontWeight: 800, fontSize: 16 }}>{fmtUSD(grandTotal)}</td>
+                    <td style={{ ...S.td, color: "#64748b", fontWeight: 800 }}>{fmtUSD(agingTot["180+"])}</td>
+                    <td style={{ ...S.td, color: "#334155", fontWeight: 800, fontSize: 16 }}>{fmtUSD(grandTotal)}</td>
                     <td style={S.td} />
                   </tr>
                 </tfoot>
@@ -2949,7 +2949,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
 
           <div style={{ textAlign: "center", padding: "16px 0", color: "#94a3b8", fontSize: 12 }}>
             Click ⟳ for live data · Click Total to expand invoices · DSO = Total Outstanding (ex-tax) ÷ (Last Invoice ex-tax ÷ 30)
-            {agingMode === "invoice_date" && <span style={{ marginLeft: 8, color: "#6366f1", fontWeight: 600 }}> · Aging from invoice date</span>}
+            {agingMode === "invoice_date" && <span style={{ marginLeft: 8, color: "#475569", fontWeight: 600 }}> · Aging from invoice date</span>}
             {agingMode === "due_date"     && <span style={{ marginLeft: 8, color: "#64748b" }}> · Aging from due date (autopay uses invoice date when no due date)</span>}
           </div>
 
@@ -2974,7 +2974,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               ))}
             </select>
             <button onClick={() => loadInvDump()} disabled={invDumpLoading}
-              style={{ fontSize: 12, background: "rgba(99,102,241,0.08)", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
+              style={{ fontSize: 12, background: "#f3f4f6", color: "#475569", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
               {invDumpLoading ? "⟳ Loading..." : "⟳ Refresh"}
             </button>
             {invDump && (
@@ -2985,7 +2985,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   ["srNo","entity","number","billedMonth","monthAttributed","revenueType","seoNonSeo","itemName","amountDue","currency","stripeCustomerId","invoiceStatus","invoiceId","customerName","customerEmail","billedDate"],
                   `invoice-dump${invDumpMonth ? "-" + invDumpMonth : ""}.csv`
                 );
-              }} style={{ fontSize: 12, background: "#f0fdf4", color: "#16a34a", border: "1px solid #86efac", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+              }} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
                 ⬇ CSV
               </button>
             )}
@@ -3057,7 +3057,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               ))}
             </select>
             <button onClick={() => loadCnDump()} disabled={cnLoading}
-              style={{ fontSize: 12, background: "rgba(99,102,241,0.08)", color: "#6366f1", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
+              style={{ fontSize: 12, background: "#f3f4f6", color: "#475569", border: "1px solid #c7d2fe", borderRadius: 8, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}>
               {cnLoading ? "⟳ Loading..." : "⟳ Refresh"}
             </button>
             {cnDump && (
@@ -3068,7 +3068,7 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
                   ["srNo","creditNoteNumber","stripeCustomerId","type","itemName","amount","cnStatus","currency","invoiceId","createdDate","effectiveDate","effectiveMonth","effectiveMonthLabel","invoiceNumber","entity","customerEmail","revenueType","seoNonSeo","invoiceAmount","attributedMonth","customerName","memo"],
                   `credit-notes${cnMonth ? "-" + cnMonth : ""}.csv`
                 );
-              }} style={{ fontSize: 12, background: "#f0fdf4", color: "#16a34a", border: "1px solid #86efac", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
+              }} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontWeight: 600 }}>
                 ⬇ CSV
               </button>
             )}
@@ -3201,7 +3201,7 @@ return sortedGroups.flatMap(([csm,rows])=>{
     </tr>
   );
   if(!isOpen)return[summaryRow];
-  const custRows=rows.map((row,ri)=>{const a=(ci:number)=>pA(row[ci]);return(<tr key={'cust-'+csm+'-'+ri} style={{borderBottom:'1px solid #f1f5f9',cursor:'pointer',background:'#fff'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{hdrs.map((h,ci)=>{const isAge=aI.includes(ci);const isTot=ci===tI;const amt=a(ci);if(ci===0)return(<td key={ci} style={{padding:'4px 6px 4px 14px',whiteSpace:'nowrap',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{color:'#6366f1',fontSize:11,fontWeight:600,textDecoration:'underline'}}>{(row[ci]??'').toString()}</span></td>);if(ci===1)return(<td key={ci} style={{padding:'4px 6px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:11}}>{(row[ci]??'').toString()}</td>);if(isAge){return(<td key={ci} style={{padding:'4px 6px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?600:400,fontSize:11}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}if(isTot)return(<td key={ci} style={{padding:'4px 6px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11}}>{'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);return(<td key={ci} style={{padding:'4px 6px',textAlign:'left',fontSize:11}}>{(row[ci]??'').toString()}</td>);})}</tr>);});
+  const custRows=rows.map((row,ri)=>{const a=(ci:number)=>pA(row[ci]);return(<tr key={'cust-'+csm+'-'+ri} style={{borderBottom:'1px solid #f1f5f9',cursor:'pointer',background:'#fff'}} onClick={()=>setCustomerModal({domain:(row[0]??'').toString(),name:(row[1]??'').toString()})}>{hdrs.map((h,ci)=>{const isAge=aI.includes(ci);const isTot=ci===tI;const amt=a(ci);if(ci===0)return(<td key={ci} style={{padding:'4px 6px 4px 14px',whiteSpace:'nowrap',maxWidth:160,overflow:'hidden',textOverflow:'ellipsis'}}><span style={{color:'#475569',fontSize:11,fontWeight:600,textDecoration:'underline'}}>{(row[ci]??'').toString()}</span></td>);if(ci===1)return(<td key={ci} style={{padding:'4px 6px',fontWeight:500,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontSize:11}}>{(row[ci]??'').toString()}</td>);if(isAge){return(<td key={ci} style={{padding:'4px 6px',textAlign:'right',color:amt>0?AC[Math.min(aI.indexOf(ci),4)]:'#cbd5e0',fontWeight:amt>0?600:400,fontSize:11}}>{amt>0?'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0}):'—'}</td>);}if(isTot)return(<td key={ci} style={{padding:'4px 6px',textAlign:'right',fontWeight:700,color:'#0f172a',fontSize:11}}>{'$'+amt.toLocaleString('en-US',{maximumFractionDigits:0})}</td>);return(<td key={ci} style={{padding:'4px 6px',textAlign:'left',fontSize:11}}>{(row[ci]??'').toString()}</td>);})}</tr>);});
   return[summaryRow,...custRows];
 });
 })()}
@@ -3223,13 +3223,13 @@ return sortedGroups.flatMap(([csm,rows])=>{
 
 const S: Record<string, React.CSSProperties> = {
   page:        { maxWidth: 1700, margin: "0 auto", padding: "24px 20px", background: "#f8fafc", minHeight: "100vh" },
-  header:      { display: "flex", alignItems: "center", justifyContent: "space-between", background: "linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%)", borderRadius: 14, padding: "22px 28px", marginBottom: 20, flexWrap: "wrap", gap: 12, boxShadow: "0 4px 24px rgba(99,102,241,0.22)" },
+  header:      { display: "flex", alignItems: "center", justifyContent: "space-between", background: "#1e2432", borderRadius: 14, padding: "22px 28px", marginBottom: 20, flexWrap: "wrap", gap: 12, boxShadow: "none" },
   ghostBtn:    { background: "rgba(255,255,255,0.1)", color: "#e2e8f0", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, padding: "9px 16px", fontWeight: 600, fontSize: 13, cursor: "pointer" },
-  exportBtn:   { background: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 2px 10px rgba(99,102,241,0.45)" },
-  toast:       { background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 18px", marginBottom: 16, fontSize: 13, color: "#166534", fontWeight: 600 },
+  exportBtn:   { background: "#475569", color: "#fff", border: "none", borderRadius: 8, padding: "9px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "none" },
+  toast:       { background: "#f3f4f6", border: "1px solid #e5e7eb", borderRadius: 10, padding: "12px 18px", marginBottom: 16, fontSize: 13, color: "#374151", fontWeight: 600 },
   tabBar:      { display: "flex", gap: 4, marginBottom: 18, background: "#fff", padding: "6px", borderRadius: 10, boxShadow: "0 1px 3px rgba(0,0,0,0.05)", width: "fit-content" },
   tab:         { background: "none", border: "none", borderRadius: 8, padding: "8px 20px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: "#64748b", transition: "all 0.15s" },
-  tabActive:   { background: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#fff", boxShadow: "0 2px 8px rgba(99,102,241,0.3)" },
+  tabActive:   { background: "#475569", color: "#fff", boxShadow: "none" },
   statsRow:    { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(185px,1fr))", gap: 12, marginBottom: 20 },
   card:        { background: "#fff", borderRadius: 12, padding: "18px 20px", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" },
   cardLabel:   { fontSize: 13, color: "#64748b", marginBottom: 4, fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: 0.6 },
@@ -3239,8 +3239,8 @@ const S: Record<string, React.CSSProperties> = {
   searchInput: { border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 14px", fontSize: 14, width: 320, outline: "none", background: "#fff" },
   tableWrap:   { background: "#fff", borderRadius: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #e2e8f0", overflow: "auto", marginBottom: 20, maxHeight: "calc(100vh - 440px)", minHeight: 220 },
   table:       { width: "100%", borderCollapse: "collapse", fontSize: 14 },
-  th:          { textAlign: "left" as const, padding: "13px 14px", fontWeight: 700, fontSize: 13, borderBottom: "2px solid #0f172a", whiteSpace: "nowrap" as const, background: "#1e293b", color: "#94a3b8", textTransform: "uppercase" as const, letterSpacing: 0.5, position: "sticky" as const, top: 0, zIndex: 10 },
+  th:          { textAlign: "left" as const, padding: "13px 14px", fontWeight: 700, fontSize: 13, borderBottom: "1px solid #e5e7eb", whiteSpace: "nowrap" as const, background: "#f3f4f6", color: "#6b7280", textTransform: "uppercase" as const, letterSpacing: 0.5, position: "sticky" as const, top: 0, zIndex: 10 },
   td:          { padding: "11px 14px", borderBottom: "1px solid #f1f5f9", verticalAlign: "middle" },
   center:      { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100vh", gap: 8, background: "#f8fafc" },
-  spin:        { width: 40, height: 40, border: "4px solid #e2e8f0", borderTop: "4px solid #6366f1", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
+  spin:        { width: 40, height: 40, border: "4px solid #e2e8f0", borderTop: "4px solid #475569", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
 };
