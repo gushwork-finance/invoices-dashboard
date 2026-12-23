@@ -502,6 +502,7 @@ export default function Dashboard() {
   const [pcSearch, setPcSearch] = useState("");
   const [pcMonths, setPcMonths] = useState<string[]>([]);
   const [pcEvt, setPcEvt] = useState<string[]>([]);
+  const [pcOpen, setPcOpen] = useState("");
   const [customerModal, setCustomerModal] = useState<{domain:string;name:string}|null>(null);
   const [customerModalData, setCustomerModalData] = useState<Record<string,{headers:string[];rows:string[][]}>|null>(null);
   const [customerModalLoading, setCustomerModalLoading] = useState(false);
@@ -2201,34 +2202,40 @@ const [trackerMonthPickerOpen, setTrackerMonthPickerOpen] = useState(false);
               <button onClick={downloadPC} style={{ fontSize: 12, background: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontWeight: 600 }}>⬇ CSV</button>
               <span style={{ color: "#9ca3af", fontSize: 12 }}>Refreshes with the main Refresh button. The first load can take about a minute.</span>
             </div>
-            {evtKeys.length > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 13, color: "#6b7280", marginRight: 4 }}>{(cur?.label ?? "Event") + " month:"}</span>
-                {evtKeys.map(k => {
-                  const on = pcEvt.includes(k);
-                  return (
-                    <button key={k} onClick={() => setPcEvt(on ? pcEvt.filter(x => x !== k) : [...pcEvt, k])}
-                      style={{ fontSize: 12, padding: "4px 10px", borderRadius: 999, cursor: "pointer", border: on ? "1px solid #334155" : "1px solid #d1d5db", background: on ? "#334155" : "#ffffff", color: on ? "#ffffff" : "#374151", fontWeight: on ? 600 : 500 }}>
-                      {mLabel(k)} ({evtCounts[k]})
+            {(evtKeys.length > 1 || monthKeys.length > 1) && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+                {[
+                  { id: "evt", label: (cur?.label ?? "Event") + " month", keys: evtKeys, counts: evtCounts, sel: pcEvt, set: setPcEvt, show: evtKeys.length > 1 },
+                  { id: "onb", label: "Onboarding month", keys: monthKeys, counts: monthCounts, sel: pcMonths, set: setPcMonths, show: monthKeys.length > 1 },
+                ].filter(d => d.show).map(d => (
+                  <div key={d.id} style={{ position: "relative" }}>
+                    <button onClick={() => setPcOpen(pcOpen === d.id ? "" : d.id)}
+                      style={{ fontSize: 13, padding: "7px 12px", borderRadius: 8, cursor: "pointer", border: d.sel.length ? "1px solid #334155" : "1px solid #d1d5db", background: d.sel.length ? "#f1f5f9" : "#ffffff", color: "#1f2937", fontWeight: 500 }}>
+                      {d.label}: <b>{d.sel.length === 0 ? "All" : d.sel.length === 1 ? mLabel(d.sel[0]) : d.sel.length + " selected"}</b> ▾
                     </button>
-                  );
-                })}
-                {pcEvt.length > 0 && <button onClick={() => setPcEvt([])} style={{ fontSize: 12, padding: "4px 10px", background: "none", border: "none", color: "#6b7280", cursor: "pointer", textDecoration: "underline" }}>Clear</button>}
-              </div>
-            )}
-            {monthKeys.length > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 13, color: "#6b7280", marginRight: 4 }}>Onboarding month:</span>
-                {monthKeys.map(k => {
-                  const on = pcMonths.includes(k);
-                  return (
-                    <button key={k} onClick={() => setPcMonths(on ? pcMonths.filter(x => x !== k) : [...pcMonths, k])}
-                      style={{ fontSize: 12, padding: "4px 10px", borderRadius: 999, cursor: "pointer", border: on ? "1px solid #334155" : "1px solid #d1d5db", background: on ? "#334155" : "#ffffff", color: on ? "#ffffff" : "#374151", fontWeight: on ? 600 : 500 }}>
-                      {mLabel(k)} ({monthCounts[k]})
-                    </button>
-                  );
-                })}
-                {pcMonths.length > 0 && <button onClick={() => setPcMonths([])} style={{ fontSize: 12, padding: "4px 10px", background: "none", border: "none", color: "#6b7280", cursor: "pointer", textDecoration: "underline" }}>Clear</button>}
+                    {pcOpen === d.id && (
+                      <>
+                        <div onClick={() => setPcOpen("")} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }} />
+                        <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, zIndex: 21, background: "#ffffff", border: "1px solid #d1d5db", borderRadius: 8, boxShadow: "0 6px 20px rgba(0,0,0,0.12)", minWidth: 230, maxHeight: 340, overflowY: "auto", padding: 6 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 8px 6px", fontSize: 12 }}>
+                            <button onClick={() => d.set([...d.keys])} style={{ background: "none", border: "none", color: "#334155", cursor: "pointer", fontWeight: 600 }}>Select all</button>
+                            <button onClick={() => d.set([])} style={{ background: "none", border: "none", color: "#6b7280", cursor: "pointer" }}>Clear</button>
+                          </div>
+                          {d.keys.map(k => (
+                            <label key={k} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", fontSize: 13, cursor: "pointer", color: "#374151" }}>
+                              <input type="checkbox" checked={d.sel.includes(k)} onChange={() => d.set(d.sel.includes(k) ? d.sel.filter(x => x !== k) : [...d.sel, k])} />
+                              <span style={{ flex: 1 }}>{mLabel(k)}</span>
+                              <span style={{ color: "#9ca3af", fontVariantNumeric: "tabular-nums" }}>{d.counts[k]}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+                {(pcMonths.length > 0 || pcEvt.length > 0) && (
+                  <button onClick={() => { setPcMonths([]); setPcEvt([]); }} style={{ fontSize: 12, background: "none", border: "none", color: "#6b7280", cursor: "pointer", textDecoration: "underline" }}>Clear all filters</button>
+                )}
               </div>
             )}
             {pcError && <div style={{ ...S.toast, marginBottom: 12 }}>Could not load: {pcError}</div>}
