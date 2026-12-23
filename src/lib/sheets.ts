@@ -634,3 +634,64 @@ export async function readPlanChangesTracker(): Promise<PlanTracker> {
   }
   return out;
 }
+
+
+export interface OnboardingRosterRow {
+  domain: string;
+  ae: string;
+  cs: string;
+  status: string;
+  onboardingDate: string;
+  stripeIds: string[];
+  initialSub: number;
+  lockIn: string;
+}
+
+/**
+ * Every row of the Onboarding Tracker (all statuses), with the AE and CS names, the tracker status and the Stripe customer IDs.
+ * Column layout: A Domain, B AE Name, C Status, D Onboarding Call Date, F CS Name, W Stripe Customer ID, X Initial Subscription/Month.
+ */
+export async function readOnboardingRoster(): Promise<OnboardingRosterRow[]> {
+  const sheetId =
+    process.env.ONBOARDING_SHEET_ID ?? "1zeAH1yO0FG5U-27rKnqkOvEJrozBmX95yCicAHr-008";
+  const auth = getAuth();
+  const sheets = google.sheets({ version: "v4", auth });
+  let rows: string[][];
+  try {
+    const res = await sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: "A1:AD2000" });
+    rows = (res.data.values ?? []) as string[][];
+  } catch {
+    return [];
+  }
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((h: string) => String(h).toLowerCase().trim());
+  const pick = (names: string[], fallback: number) => {
+    const i = findCol(headers, names);
+    return i >= 0 ? i : fallback;
+  };
+  const aeCol = pick(["ae name", "ae"], 1);
+  const statusCol = 2;
+  const dateCol = pick(["onboarding call date"], 3);
+  const csCol = pick(["cs name", "cs email", "csm"], 5);
+  const idCol = pick(["stripe customer id"], 22);
+  const subCol = 23;
+  const lockCol = pick(["lock-in (months)", "lock-in"], 29);
+  const out: OnboardingRosterRow[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const domain = String(r[0] ?? "").trim();
+    if (!domain || domain.toLowerCase() === "domain name" || domain.toLowerCase() === "domain") continue;
+    const sub = parseFloat(String(r[subCol] ?? "").replace(/[$,\s]/g, ""));
+    out.push({
+      domain,
+      ae: String(r[aeCol] ?? "").trim(),
+      cs: String(r[csCol] ?? "").trim(),
+      status: String(r[statusCol] ?? "").trim(),
+      onboardingDate: String(r[dateCol] ?? "").trim(),
+      stripeIds: String(r[idCol] ?? "").split(/[\s,;]+/).map(x => x.trim()).filter(x => x.startsWith("cus_")),
+      initialSub: isNaN(sub) ? 0 : sub,
+      lockIn: String(r[lockCol] ?? "").trim(),
+    });
+  }
+  return out;
+}
