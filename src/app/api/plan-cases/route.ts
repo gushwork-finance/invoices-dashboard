@@ -91,19 +91,32 @@ async function build(): Promise<Built> {
     }
     if (!tab) continue;
     // Event month: churn/PODO = onboarding month + paid invoices (Churned-sheet rule); upsell/downgrade = first paid invoice at the new plan level.
-    const evs = (planEvents.get(cid) ?? []).slice().sort((x, y) => x.t - y.t);
-    const ymOf = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 7);
+    const mrr = new Map<string, number>(); // monthly MRR billed (paid + open), spread over each invoice line's service months
+    const nowYm = new Date().toISOString().slice(0, 7);
+    for (const e of (planEvents.get(cid) ?? [])) {
+      const d0 = new Date(e.ps * 1000);
+      for (let i = 0; i < e.n; i++) {
+        const k = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + i, 1)).toISOString().slice(0, 7);
+        if (k > nowYm) break;
+        mrr.set(k, (mrr.get(k) ?? 0) + e.m);
+      }
+    }
+    const mk = [...mrr.keys()].sort();
+    const mkDone = mk.filter(k => k < nowYm); // the running month may still be partly invoiced
     let evtMonth = "";
-    // Add up everything billed per month (upsells are often a separate invoice), then take the first month that crosses the threshold.
-    const moSum = new Map<string, number>();
-    for (const e of evs) { const k = ymOf(e.t); moSum.set(k, (moSum.get(k) ?? 0) + e.m); }
-    const moKeys = [...moSum.keys()].sort();
-    if (tab === "upsells") { const f = moKeys.find(k => (moSum.get(k) ?? 0) > c.initial_plan_usd * UPSELL_THR); if (f) evtMonth = f; }
-    else if (tab === "downgrades") { const f = moKeys.slice(1).find(k => { const v = moSum.get(k) ?? 0; return v > 0 && v < ob / UPSELL_THR; }); if (f) evtMonth = f; }
+    if (tab === "upsells") {
+      // first month MRR went above the onboarded package and stayed above it
+      const hi = c.initial_plan_usd * UPSELL_THR;
+      evtMonth = mkDone.find((k, i) => mkDone.slice(i).every(j => (mrr.get(j) ?? 0) > hi)) ?? mk.find(k => (mrr.get(k) ?? 0) > hi) ?? "";
+    } else if (tab === "downgrades") {
+      // first month MRR fell below the package and stayed below; a one-month dip (referral credit note) that returns is neither
+      const lo = ob / UPSELL_THR;
+      evtMonth = mkDone.slice(1).find((k, i, arr) => arr.slice(i).every(j => { const v = mrr.get(j) ?? 0; return v > 0 && v < lo; })) ?? "";
+    }
     else if (tab === "churned" || tab === "podo") {
       const od = rd?.onboardingDate ?? "";
       if (/^\d{4}-\d{2}/.test(od)) { const y = Number(od.slice(0, 4)), m = Number(od.slice(5, 7)); evtMonth = new Date(Date.UTC(y, m - 1 + c.paid_invoice_count, 1)).toISOString().slice(0, 7); }
-      else if (evs.length) { const d = new Date(evs[evs.length - 1].t * 1000); d.setUTCMonth(d.getUTCMonth() + 1); evtMonth = d.toISOString().slice(0, 7); }
+      else if (mk.length) { const [yy, mm] = mk[mk.length - 1].split("-").map(Number); evtMonth = new Date(Date.UTC(yy, mm, 1)).toISOString().slice(0, 7); }
     }
 
     const base = tab === "downgrades" ? ob : c.initial_plan_usd;
